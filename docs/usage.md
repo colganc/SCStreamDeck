@@ -75,6 +75,16 @@ Example toggle on one key: Rule 1 = `Gear` is `Deployed` shows "Gear DOWN" and p
 
 Example warning light: Rule 1 = ALL of `Is Landed` is `On`, `Hydrogen Fuel` is less than `20`; set a red image, Flash `1000` and a sound.
 
+### Calculated attributes
+
+Besides the game's attributes, rules (on all telemetry keys) can test attributes the plugin calculates, listed under `Calculated`:
+
+- `Vertical distance in 5 s (m)`: the vertical speed (`Vertical Speed Indicator`) times 5 seconds, i.e. how far you would climb (positive) or drop (negative) in 5 seconds at the current vertical speed.
+- `Vertical distance in 10 s (m)`: the same for 10 seconds.
+- `Radar altitude in 5 s (m)` and `Radar altitude in 10 s (m)`: the current `Radar Altitude` plus that vertical distance, i.e. the expected height above the ground in 5 / 10 seconds if you keep the current vertical speed. A value of 0 or less means a crash by then.
+
+The vertical distances have no value while the ship has no vertical speed, and the radar altitudes need the radar altitude as well. Example crash warning: `Radar altitude in 10 s (m)` is less than `50`, optionally together with `Vertical distance in 5 s (m)` less than `0` (descending); use a 5 s rule with a stronger alarm for the closer warning.
+
 ## Deceleration Key
 
 Use `Deceleration` to see how far you will still travel, and how long it will take, until a value reaches zero while it is dropping. For the ship's speed in m/s the cumulative units are meters, so the key answers "how much distance do I need to stop?".

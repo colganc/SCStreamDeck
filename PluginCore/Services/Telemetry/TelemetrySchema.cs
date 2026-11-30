@@ -41,7 +41,9 @@ public sealed class TelemetrySchema
     public IReadOnlyList<TelemetryField> Fields { get; }
 
     public TelemetryField? Find(string? path) =>
-        !string.IsNullOrWhiteSpace(path) && _byPath.TryGetValue(path, out TelemetryField? field) ? field : null;
+        !string.IsNullOrWhiteSpace(path) && _byPath.TryGetValue(path, out TelemetryField? field)
+            ? field
+            : TelemetryCalculatedAttributes.Find(path);
 
     /// <summary>
     ///     Builds a schema from file descriptors; fails unless they contain the telemetry service and its response message.

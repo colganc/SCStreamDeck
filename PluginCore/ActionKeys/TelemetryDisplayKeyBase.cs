@@ -317,8 +317,8 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             display = _display;
         }
 
-        TelemetryEvaluation evaluation =
-            _evaluator.Evaluate(display, _flags.Overlay(_telemetry.Snapshot), _schemas.Current, DateTime.UtcNow);
+        TelemetryEvaluation evaluation = _evaluator.Evaluate(
+            display, TelemetryCalculatedAttributes.Overlay(_flags.Overlay(_telemetry.Snapshot)), _schemas.Current, DateTime.UtcNow);
         TelemetryRuleMatch match = evaluation.Match;
 
         TelemetryRuleAppearance appearance = _templates.Resolve(match.Rule);
@@ -479,7 +479,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         {
             Connection.SendToPropertyInspectorAsync(new JObject
             {
-                ["telemetryFields"] = JArray.FromObject(_schemas.Current.Fields)
+                ["telemetryFields"] = JArray.FromObject(_schemas.Current.Fields.Concat(TelemetryCalculatedAttributes.Fields).ToList())
             });
         }
         catch (Exception ex)

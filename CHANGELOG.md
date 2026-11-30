@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.5.3.0 - Patch Release
+
+### Features / Improvements
+
+- New **calculated attributes** for rules on all telemetry keys: `Vertical distance in 5 s (m)` and `Vertical distance in 10 s (m)` (the vertical speed times 5 and 10 seconds; negative when descending), and `Radar altitude in 5 s (m)` and `Radar altitude in 10 s (m)` (the radar altitude plus that distance; 0 or less means a crash by then at the current vertical speed). Use them to warn of a likely crash into a planet.
+
+---
+
 ## v1.5.2.0 - Patch Release
 
 ### Features / Improvements
