@@ -9,13 +9,25 @@ public sealed class TelemetryRuleTransitionTracker
 {
     private readonly object _gate = new();
     private bool _hasBaseline;
+    private readonly Func<DateTime> _utcNow;
+    private readonly Dictionary<int, DateTime> _lastPlayed = [];
     private int _activeIndex = -1;
+
+    public TelemetryRuleTransitionTracker() : this(() => DateTime.UtcNow)
+    {
+    }
+
+    public TelemetryRuleTransitionTracker(Func<DateTime> utcNow)
+    {
+        _utcNow = utcNow;
+    }
 
     public void Reset()
     {
         lock (_gate)
         {
             _hasBaseline = false;
+            _lastPlayed.Clear();
         }
     }
 
@@ -43,7 +55,21 @@ public sealed class TelemetryRuleTransitionTracker
                 return null;
             }
 
-            return string.IsNullOrWhiteSpace(match.Rule.SoundPath) ? null : match.Rule.SoundPath;
+            if (string.IsNullOrWhiteSpace(match.Rule.SoundPath))
+            {
+                return null;
+            }
+
+            DateTime now = _utcNow();
+            if (match.Rule.SoundCooldownMs is > 0 and var cooldownMs
+                && _lastPlayed.TryGetValue(match.Index, out DateTime last)
+                && now - last < TimeSpan.FromMilliseconds(cooldownMs))
+            {
+                return null;
+            }
+
+            _lastPlayed[match.Index] = now;
+            return match.Rule.SoundPath;
         }
     }
 }

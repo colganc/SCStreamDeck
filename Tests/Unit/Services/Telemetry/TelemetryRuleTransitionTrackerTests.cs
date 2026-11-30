@@ -39,6 +39,26 @@ public sealed class TelemetryRuleTransitionTrackerTests
     }
 
     [Fact]
+    public void CooldownSuppressesReplayUntilItHasElapsed()
+    {
+        DateTime now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TelemetryRuleTransitionTracker tracker = new(() => now);
+        TelemetryRuleMatch active = new(new TelemetryRule { SoundPath = "a.wav", SoundCooldownMs = 5000 }, 0, true);
+        TelemetryRuleMatch other = Match(-1, null);
+        tracker.OnEvaluated(other);
+
+        tracker.OnEvaluated(active).Should().Be("a.wav");
+
+        now = now.AddMilliseconds(2000);
+        tracker.OnEvaluated(other);
+        tracker.OnEvaluated(active).Should().BeNull();
+
+        now = now.AddMilliseconds(3000);
+        tracker.OnEvaluated(other);
+        tracker.OnEvaluated(active).Should().Be("a.wav");
+    }
+
+    [Fact]
     public void ResetSuppressesTheNextTransition()
     {
         TelemetryRuleTransitionTracker tracker = new();

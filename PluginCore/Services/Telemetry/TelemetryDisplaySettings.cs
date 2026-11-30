@@ -124,6 +124,12 @@ public sealed class TelemetryRule
     [JsonProperty("soundPath")] public string? SoundPath { get; set; }
 
     /// <summary>
+    ///     When set, <see cref="SoundPath" /> is not played again until this many milliseconds have passed since it
+    ///     last played, even if the rule becomes active again. Empty or 0 = always play.
+    /// </summary>
+    [JsonProperty("soundCooldownMs")] public int? SoundCooldownMs { get; set; }
+
+    /// <summary>
     ///     When set, text and image alternate between shown and hidden, each for this many milliseconds,
     ///     while this rule is active. Empty or 0 disables flashing; <see cref="FlashTarget" /> picks what blinks.
     /// </summary>

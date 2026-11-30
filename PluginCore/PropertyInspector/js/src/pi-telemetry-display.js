@@ -407,6 +407,11 @@
         class: 'pi-file-picker', id: `${idPrefix}-sound`, 'data-accept': '.wav,.mp3',
         'data-placeholder': 'No sound', 'data-select-title': 'Select audio file', 'data-clear-title': 'Clear audio file'
       }), 'Played once when this rule becomes active.'));
+      card.appendChild(row('No replay', textInput(rule.soundCooldownMs, 'off (ms)', (v) => {
+        const parsed = parseInt(v, 10);
+        rule.soundCooldownMs = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+        saveRules();
+      }, 'number'), 'Do not play the sound again until this many ms after it last played, even if the rule becomes active again. Empty = always play.'));
     }
 
     card.appendChild(row('Template', templateSelect(rule),

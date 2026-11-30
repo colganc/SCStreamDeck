@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.5.4.0 - Patch Release
+
+### Features / Improvements
+
+- Rule sounds have a new **No replay** option (ms): the sound is not played again until that many milliseconds after it last played, even if the rule becomes active again. Empty = always play, as before.
+
+---
+
 ## v1.5.3.0 - Patch Release
 
 ### Features / Improvements
