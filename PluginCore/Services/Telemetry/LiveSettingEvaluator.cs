@@ -106,7 +106,7 @@ public sealed class LiveSettingEvaluator(
 
         TelemetryRuleMatch match = TelemetryRuleEvaluator.EvaluateWithPrimary(display, Number(value), Resolve);
 
-        string valueText = selected.Format(value);
+        string valueText = selected.IsAction ? RunsText(snapshot) : selected.Format(value);
         string stepText = LiveSettingDefinition.FormatAmount(selected.Step, selected.Unit);
         string label = string.IsNullOrWhiteSpace(display.Label) ? selected.Name : display.Label;
         string template = string.IsNullOrEmpty(match.Rule.Text) ? DefaultTemplate(action) : match.Rule.Text;
@@ -128,6 +128,10 @@ public sealed class LiveSettingEvaluator(
         LiveSettingAction.Decrease or LiveSettingAction.Increase => "{change}",
         _ => "{label}\n{value}"
     };
+
+    // The DECEL setting shows how many runs are saved for the current ship and master mode, like the Deceleration key.
+    private string RunsText(TelemetrySnapshot? snapshot) =>
+        $"{profiles?.RunCount(DecelerationProfileService.ShipKey(snapshot)) ?? 0} RUNS";
 
     private static TelemetryValue Number(double value) => new(TelemetryValueKind.Number, value);
 }

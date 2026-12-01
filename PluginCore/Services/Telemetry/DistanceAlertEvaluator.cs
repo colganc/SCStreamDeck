@@ -81,11 +81,11 @@ public sealed class DistanceAlertEvaluator(DistanceAlertTracker tracker)
         }
 
         string noData = TelemetryTextFormatter.NoDataText;
-        string distance = active ? TelemetryTextFormatter.FormatDistance(reading.Meters) : noData;
-        string remaining = active ? TelemetryTextFormatter.FormatDistance(reading.RemainingMeters) : noData;
-        string target = TelemetryTextFormatter.FormatDistance(reading.TargetMeters);
+        string distance = active ? Format(reading.Meters) : noData;
+        string remaining = active ? Format(reading.RemainingMeters) : noData;
+        string target = Format(reading.TargetMeters);
         string brake = reading.State == DistanceAlertState.Running && reading.BrakingMeters is { } braking
-            ? TelemetryTextFormatter.FormatDistance(braking)
+            ? Format(braking)
             : noData;
         string label = string.IsNullOrWhiteSpace(display.Label) ? DefaultLabel : display.Label;
         string template = string.IsNullOrEmpty(match.Rule.Text) ? defaultText : match.Rule.Text;
@@ -102,6 +102,8 @@ public sealed class DistanceAlertEvaluator(DistanceAlertTracker tracker)
 
         return new TelemetryEvaluation(match, text, Disabled: disabled);
     }
+
+    private static string Format(double meters) => TelemetryTextFormatter.FormatDistance(meters, 1);
 
     private static string StateName(DistanceAlertState state) => state switch
     {

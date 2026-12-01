@@ -170,7 +170,7 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Decel_ShowsOnlyItsNameOnTheSelectKeyAndTheActionOnTheOthers()
+    public void Decel_ShowsItsNameAndRunCountOnTheSelectKeyAndTheActionOnTheOthers()
     {
         LiveSettingsService service = NewService();
         while (service.Selected.Id != LiveSettingsService.DecelId)
@@ -178,7 +178,7 @@ public sealed class LiveSettingsTests : IDisposable
             service.SelectNext();
         }
 
-        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Select)).Text.Should().Be("DECEL\n");
+        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Select)).Text.Should().Be("DECEL\n0 RUNS");
         Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Decrease)).Text.Should().Be("CLEAR");
         Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Increase)).Text.Should().Be("REC");
     }

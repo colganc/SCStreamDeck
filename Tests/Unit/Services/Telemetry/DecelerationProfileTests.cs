@@ -271,6 +271,29 @@ public sealed class DecelerationProfileTests
     }
 
     [Fact]
+    public void DecelSetting_SelectKeyShowsTheRunsSavedForTheCurrentShip()
+    {
+        TelemetryService telemetry = new(new IdleSource());
+        using DecelerationProfileService profiles = new(telemetry, () => Path.GetTempFileName());
+        profiles.AddRun("ESPR_Talon|", Run(100, 10, 0));
+        profiles.AddRun("ESPR_Talon|", Run(100, 10, 0));
+        profiles.AddRun("ANVL_Arrow|", Run(100, 10, 0));
+        LiveSettingsService live = new(() => Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json"));
+        while (live.Selected.Id != LiveSettingsService.DecelId)
+        {
+            live.SelectNext();
+        }
+
+        LiveSettingEvaluator select = new(live, LiveSettingAction.Select, profiles);
+        select.Evaluate(new TelemetryDisplaySettings(), Snapshot(0, 0), TelemetrySchema.Bundled, DateTime.UtcNow)
+            .Text.Should().Be("DECEL\n2 RUNS");
+        select.Evaluate(new TelemetryDisplaySettings(), Snapshot(0, 0, "ANVL_Arrow"), TelemetrySchema.Bundled, DateTime.UtcNow)
+            .Text.Should().Be("DECEL\n1 RUNS");
+        select.Evaluate(new TelemetryDisplaySettings(), null, TelemetrySchema.Bundled, DateTime.UtcNow)
+            .Text.Should().Be("DECEL\n0 RUNS");
+    }
+
+    [Fact]
     public void Evaluator_LiveRateForOtherAttributesIgnoresPresses()
     {
         using DecelerationProfileService service = new(new TelemetryService(new IdleSource()), () => Path.GetTempFileName());

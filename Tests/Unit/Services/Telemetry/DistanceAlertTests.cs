@@ -228,11 +228,11 @@ public sealed class DistanceAlertTests : IDisposable
         };
 
         TelemetryEvaluation off = evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0);
-        off.Text.Should().Be("Distance\n10.00 km");
+        off.Text.Should().Be("Distance\n10.0 km");
         off.Disabled.Should().BeFalse();
 
         _tracker.Toggle(s_t0, 1_000, 0, Ship, false);
-        evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0).Text.Should().Be("Running\n10.00 km");
+        evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0).Text.Should().Be("Running\n10.0 km");
 
         _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(4));
         _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(8));
@@ -240,6 +240,6 @@ public sealed class DistanceAlertTests : IDisposable
         TelemetryEvaluation alert = evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0.AddSeconds(11));
         alert.Text.Should().Be("Brake 0 m");
 
-        evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0.AddSeconds(16)).Text.Should().Be("Distance\n10.00 km");
+        evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0.AddSeconds(16)).Text.Should().Be("Distance\n10.0 km");
     }
 }

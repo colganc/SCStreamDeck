@@ -40,14 +40,15 @@ public static partial class TelemetryTextFormatter
         $"{Math.Round(elapsed.TotalMinutes, 1, MidpointRounding.AwayFromZero).ToString("N1", CultureInfo.CurrentCulture)} min";
 
     /// <summary>
-    ///     Distance in whole meters below 1 km ("850 m") and in kilometers with two decimals from there ("1.25 km").
+    ///     Distance in whole meters below 1 km ("850 m") and in kilometers with <paramref name="kilometerDecimals" />
+    ///     decimals (two by default, "1.25 km") from there.
     /// </summary>
-    public static string FormatDistance(double meters)
+    public static string FormatDistance(double meters, int kilometerDecimals = 2)
     {
         double rounded = Math.Round(meters, MidpointRounding.AwayFromZero);
         return rounded < 1_000
             ? $"{rounded.ToString("N0", CultureInfo.CurrentCulture)} m"
-            : $"{(meters / 1_000).ToString("N2", CultureInfo.CurrentCulture)} km";
+            : $"{(meters / 1_000).ToString($"N{kilometerDecimals}", CultureInfo.CurrentCulture)} km";
     }
 
     /// <summary>

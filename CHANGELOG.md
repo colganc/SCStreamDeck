@@ -15,6 +15,15 @@ Notes:
 
 ---
 
+## v1.7.4.0 - Patch Release
+
+### Features / Improvements
+
+- The `Setting Select` key of the **DECEL** setting now shows the number of recorded runs for the ship you are flying and its master mode on its second line (`3 RUNS`).
+- The **Distance** key shows kilometers with one decimal (`10.0 km`) instead of two.
+
+---
+
 ## v1.7.3.0 - Patch Release
 
 ### Features / Improvements
