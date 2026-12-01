@@ -15,6 +15,19 @@ Notes:
 
 ---
 
+## v1.7.0.0 - Minor Release
+
+### Features / Improvements
+
+- The new **Distance** key alerts when you have to start braking to stop at a target distance. Pressing it counts the distance travelled (like the `Travel` key) and, using the recorded deceleration of your ship, switches from its **Running** look to its **Alert** look at the moment braking has to start; after the alert time set on the key (default 5 s) it goes back to **Off**, the default look. The target distance is the new **DIST** setting (5 to 100 km in steps of 5 km, default 10 km). Texts are configurable per look like on the other keys.
+- The new **Web Link** key opens a web page in your browser (a new tab when a window is already open). Its address and its texts can contain `{ship}`, `{class}` and `{manufacturer}` of the ship you are flying; it has an **Available** look (a ship is reported) and a **Default** look, and only opens `http` / `https` addresses.
+- You can now have **any number of sets of Setting keys**. Give the keys of a set the same name in the new **Set** field; every set has its own selection, and the `Setting Select` key of a set can limit the settings it cycles through with checkboxes. The setting values stay global, and the setting each set has selected is saved, so it is the same after a restart.
+- The **Estimate** option of the `Deceleration` key is removed: ship speed always uses the recorded runs, the live rate remains for other attributes. The new **DECEL** setting on the **Setting keys** manages the recorded runs while flying: `Setting Decrease` (**CLEAR**) removes the recorded runs of the ship you are flying (every master mode) and `Setting Increase` (**REC**) starts recording a run, like pressing the `Deceleration` key.
+
+> **Note:** a `Deceleration` key that was set to **Live rate** for ship speed now uses the recorded runs.
+
+---
+
 ## v1.6.2.0 - Patch Release
 
 ### Features / Improvements

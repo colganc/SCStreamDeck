@@ -13,4 +13,6 @@ namespace SCStreamDeck.ActionKeys;
 [PluginActionId("com.jarex985.scstreamdeck.settingdecrease")]
 public sealed class SettingDecreaseKey(SDConnection connection, InitialPayload payload)
     : TelemetryDisplayKeyBase(connection, payload,
-        new LiveSettingEvaluator(ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Decrease));
+        new LiveSettingEvaluator(
+            ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Decrease,
+            ServiceLocator.GetService<DecelerationProfileService>()));

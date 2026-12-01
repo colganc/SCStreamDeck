@@ -230,15 +230,52 @@ public sealed class DecelerationProfileTests
     }
 
     [Fact]
-    public void Evaluator_LiveModeKeepsTheOldBehaviorAndIgnoresPresses()
+    public void ClearCurrentShip_RemovesTheRunsOfEveryMasterModeOfThatShipOnly()
+    {
+        string file = Path.GetTempFileName();
+        TelemetryService telemetry = new(new IdleSource());
+        using DecelerationProfileService service = new(telemetry, () => file);
+        service.AddRun("ESPR_Talon|SCM", Run(100, 10, 0));
+        service.AddRun("ESPR_Talon|NAV", Run(100, 10, 0));
+        service.AddRun("ANVL_Arrow|SCM", Run(100, 10, 0));
+
+        service.ClearCurrentShip().Should().Be(0); // no ship known yet
+        telemetry.ApplyFrame(Snapshot(0, 0), DateTime.UtcNow);
+        service.ClearCurrentShip().Should().Be(2);
+
+        service.RunCount("ESPR_Talon|SCM").Should().Be(0);
+        service.RunCount("ESPR_Talon|NAV").Should().Be(0);
+        service.RunCount("ANVL_Arrow|SCM").Should().Be(1);
+        File.ReadAllText(file).Should().NotContain("ESPR_Talon");
+    }
+
+    [Fact]
+    public void DecelSetting_DecreaseClearsTheCurrentShipAndIncreaseArmsARecording()
+    {
+        TelemetryService telemetry = new(new IdleSource());
+        using DecelerationProfileService profiles = new(telemetry, () => Path.GetTempFileName());
+        profiles.AddRun("ESPR_Talon|SCM", Run(100, 10, 0));
+        telemetry.ApplyFrame(Snapshot(0, 0), DateTime.UtcNow);
+        LiveSettingsService live = new(() => Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json"));
+        while (live.Selected.Id != LiveSettingsService.DecelId)
+        {
+            live.SelectNext();
+        }
+
+        new LiveSettingEvaluator(live, LiveSettingAction.Increase, profiles).OnKeyPressed();
+        profiles.Status(DateTime.UtcNow).Phase.Should().Be(DecelerationRecordingPhase.Armed);
+        profiles.RunCount("ESPR_Talon|SCM").Should().Be(1);
+
+        new LiveSettingEvaluator(live, LiveSettingAction.Decrease, profiles).OnKeyPressed();
+        profiles.RunCount("ESPR_Talon|SCM").Should().Be(0);
+    }
+
+    [Fact]
+    public void Evaluator_LiveRateForOtherAttributesIgnoresPresses()
     {
         using DecelerationProfileService service = new(new TelemetryService(new IdleSource()), () => Path.GetTempFileName());
         DecelerationEvaluator evaluator = new(service);
-        TelemetryDisplaySettings settings = new()
-        {
-            FieldPath = DecelerationProfileService.SpeedPath,
-            Deceleration = new TelemetryDecelerationSettings { Mode = "live" }
-        };
+        TelemetryDisplaySettings settings = new() { FieldPath = DecelerationProfileService.DensityPath };
         evaluator.Evaluate(settings, Snapshot(100, 0), TelemetrySchema.Bundled, DateTime.UtcNow);
 
         evaluator.OnKeyPressed();

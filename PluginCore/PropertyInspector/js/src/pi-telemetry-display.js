@@ -16,8 +16,13 @@
   // UEC tracker page: no attribute picker; rules can test the balance and the session change (set by UecTracker.html).
   const UEC = globalThis.SCPI_TELEMETRY_UEC === true;
 
-  // Travel page: no attribute picker; rules can test the measurement (set by Travel.html).
-  const TRAVEL = globalThis.SCPI_TELEMETRY_TRAVEL === true;
+  // Travel and Distance pages: no attribute picker; rules are the Unavailable rules and can test the measurement
+  // (set by Travel.html and Distance.html).
+  const DISTANCE = globalThis.SCPI_TELEMETRY_DISTANCE === true;
+  const TRAVEL = globalThis.SCPI_TELEMETRY_TRAVEL === true || DISTANCE;
+
+  // Web Link page: no attribute picker; two looks (available / default) and the address to open (set by WebLink.html).
+  const WEB = globalThis.SCPI_TELEMETRY_WEB === true;
 
   // Setting pages (select / decrease / increase): no attribute picker; rules can test the settings (set by Setting.html).
   const SETTING = globalThis.SCPI_TELEMETRY_SETTING === true;
@@ -46,6 +51,7 @@
     templates: [],
     flags: [],
     defaultRule: {op: 'always'},
+    availableRule: {op: 'always'},
     startRule: {op: 'always'},
     runningRule: {op: 'always'},
     stoppedRule: {op: 'always'},
@@ -55,12 +61,18 @@
     discardedRule: {op: 'always'}
   };
 
-  // Travel page: the looks of the measurement states, shown unless an Unavailable rule matches. They keep press actions.
-  const TRAVEL_LOOKS = [
+  // Travel and Distance pages: the looks of the states, shown unless an Unavailable rule matches. They keep press actions.
+  const TRAVEL_LOOKS = DISTANCE ? [
+    {key: 'offRule', id: 'off', title: 'Off (the default; pressing starts counting)', placeholder: '{label}\\n{target}'},
+    {key: 'runningRule', id: 'running', title: 'Running (pressing switches it off)', placeholder: 'Running\\n{remaining}'},
+    {key: 'alertRule', id: 'alert', title: 'Alert (start braking now; pressing switches it off)', placeholder: 'BRAKE\\n{remaining}'}
+  ] : [
     {key: 'startRule', id: 'start', title: 'Start (no measurement yet; pressing starts one)', placeholder: 'Start'},
     {key: 'runningRule', id: 'running', title: 'Running (pressing stops the measurement)', placeholder: '{elapsed}\\n{distance}'},
     {key: 'stoppedRule', id: 'stopped', title: 'Stopped (frozen values; pressing starts a new measurement)', placeholder: '{elapsed}\\n{distance}'}
   ];
+
+  const DISTANCE_TEXT_HINT = 'Use {state}, {distance} (travelled), {remaining}, {target}, {brake} (distance needed to stop now), {label} or {value:attribute.path}; \\n starts a new line.';
 
   // Deceleration page: looks of the recording states (no conditions and no press actions; the rules keep the press).
   const DECEL_STATES = [
@@ -98,8 +110,16 @@
     {path: 'uec.change', label: 'Session change', group: 'UEC', kind: 'Number', isInteger: true, enumValues: null}
   ];
 
-  // Pseudo attributes of the travel measurement (resolved by the plugin).
-  const TRAVEL_FIELDS = [
+  // Pseudo attributes of the travel measurement or the distance alert (resolved by the plugin).
+  const TRAVEL_FIELDS = DISTANCE ? [
+    {
+      path: 'distance.state', label: 'State', group: 'Distance', kind: 'Enum', isInteger: false,
+      enumValues: [{name: 'OFF', label: 'Off'}, {name: 'RUNNING', label: 'Running'}, {name: 'ALERT', label: 'Alert'}]
+    },
+    {path: 'distance.meters', label: 'Distance travelled (m)', group: 'Distance', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'distance.remaining', label: 'Distance remaining (m)', group: 'Distance', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'distance.target', label: 'Target distance (m)', group: 'Distance', kind: 'Number', isInteger: false, enumValues: null}
+  ] : [
     {
       path: 'travel.state', label: 'State', group: 'Travel', kind: 'Enum', isInteger: false,
       enumValues: [{name: 'IDLE', label: 'Idle'}, {name: 'RUNNING', label: 'Running'}, {name: 'STOPPED', label: 'Stopped'}]
@@ -115,6 +135,7 @@
     {path: 'setting.quantum_fuel', label: 'Q-FUEL level (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
     {path: 'setting.over_speed', label: 'O-SPD over speed (m/s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
     {path: 'setting.drift_speed', label: 'D-SPD drift speed (m/s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.distance', label: 'DIST target distance (km)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
     {path: 'setting.sounds', label: 'SOUNDS (1 = on, 0 = off)', group: 'Settings', kind: 'Number', isInteger: true, enumValues: null}
   ];
   let functionOptions = [];
@@ -144,6 +165,9 @@
     save('defaultRule', state.defaultRule);
     if (TRAVEL) {
       TRAVEL_LOOKS.forEach((s) => save(s.key, state[s.key]));
+    }
+    if (WEB) {
+      save('availableRule', state.availableRule);
     }
     if (DECEL) {
       DECEL_STATES.forEach((s) => save(s.key, state[s.key]));
@@ -258,6 +282,57 @@
     save('label', state.label);
   });
 
+  // Setting keys: the name of the set the key belongs to, and which settings the set cycles through (the
+  // Select key of the set decides; empty = all of them).
+  const SETTING_CHOICES = [
+    ['radar', 'RADAR'], ['hydrogen_fuel', 'H-FUEL'], ['quantum_fuel', 'Q-FUEL'], ['over_speed', 'O-SPD'],
+    ['drift_speed', 'D-SPD'], ['decel', 'DECEL'], ['sounds', 'SOUNDS']
+  ];
+  const setNameInput = document.getElementById('setNameInput');
+  const settingChecks = document.getElementById('settingChecks');
+  let settingIds = null;
+
+  setNameInput?.addEventListener('input', () => {
+    save('setName', setNameInput.value.trim() || null);
+  });
+
+  function renderSettingChecks() {
+    if (!settingChecks) {
+      return;
+    }
+    settingChecks.innerHTML = '';
+    SETTING_CHOICES.forEach(([id, name]) => {
+      const label = document.createElement('label');
+      label.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin:0 12px 4px 0;';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !settingIds || settingIds.includes(id);
+      box.addEventListener('change', () => {
+        const checked = SETTING_CHOICES.map(([c]) => c).filter((c) => (c === id ? box.checked : !settingIds || settingIds.includes(c)));
+        if (checked.length === 0) {
+          box.checked = true;
+          return;
+        }
+        settingIds = checked.length === SETTING_CHOICES.length ? null : checked;
+        save('settingIds', settingIds);
+      });
+      label.appendChild(box);
+      label.appendChild(document.createTextNode(name));
+      settingChecks.appendChild(label);
+    });
+  }
+
+  const alertSecondsInput = document.getElementById('alertSecondsInput');
+  alertSecondsInput?.addEventListener('input', () => {
+    const parsed = parseInt(alertSecondsInput.value, 10);
+    save('alertSeconds', Number.isFinite(parsed) ? Math.min(600, Math.max(1, parsed)) : null);
+  });
+
+  const urlInput = document.getElementById('urlInput');
+  urlInput?.addEventListener('input', () => {
+    save('url', urlInput.value.trim() || null);
+  });
+
   const decimalsInput = document.getElementById('decimalsInput');
   decimalsInput?.addEventListener('input', () => {
     const parsed = parseInt(decimalsInput.value, 10);
@@ -269,7 +344,6 @@
   const decelInputs = {
     windowMs: document.getElementById('decelWindow'),
     output: document.getElementById('decelOutput'),
-    mode: document.getElementById('decelMode'),
     unitsRounding: document.getElementById('decelUnitsRounding'),
     unitsDivisor: document.getElementById('decelDivisor'),
     timeRounding: document.getElementById('decelTimeRounding'),
@@ -285,7 +359,6 @@
     state.deceleration = {
       windowMs: readNumber(decelInputs.windowMs, true),
       output: decelInputs.output?.value || 'both',
-      mode: decelInputs.mode?.value || null,
       unitsRounding: readNumber(decelInputs.unitsRounding, false),
       unitsDivisor: readNumber(decelInputs.unitsDivisor, false),
       timeRounding: readNumber(decelInputs.timeRounding, false),
@@ -299,7 +372,6 @@
     state.deceleration = d;
     if (decelInputs.windowMs) decelInputs.windowMs.value = d.windowMs ?? '';
     if (decelInputs.output) decelInputs.output.value = d.output || 'both';
-    if (decelInputs.mode) decelInputs.mode.value = d.mode || '';
     if (decelInputs.unitsRounding) decelInputs.unitsRounding.value = d.unitsRounding ?? '';
     if (decelInputs.unitsDivisor) decelInputs.unitsDivisor.value = d.unitsDivisor ?? '';
     if (decelInputs.timeRounding) decelInputs.timeRounding.value = d.timeRounding ?? '';
@@ -330,6 +402,19 @@
 
   function renderRules() {
     const list = document.getElementById('rulesList');
+    if (WEB) {
+      const hint = 'Use {ship}, {class}, {manufacturer}, {label} or {value:attribute.path}; \\n starts a new line. Empty = ';
+      [
+        {key: 'availableRule', id: 'available', title: 'Available (a ship is reported; pressing opens the address)', placeholder: '{label}\\n{ship}'},
+        {key: 'defaultRule', id: 'default', title: 'Default (no ship)', placeholder: '{label}'}
+      ].forEach((s) => {
+        document.getElementById(s.key)?.replaceChildren(renderRuleCard(state[s.key], -1, true, {
+          id: s.id, title: s.title, placeholder: s.placeholder, hint: hint + s.placeholder + '.'
+        }));
+      });
+      return;
+    }
+
     if (TRAVEL) {
       const looks = TRAVEL_LOOKS.map((s) => ({s, host: document.getElementById(s.key)}));
       if (!list || looks.some((l) => !l.host)) {
@@ -338,7 +423,7 @@
 
       list.replaceChildren(...state.rules.map((rule, index) => renderRuleCard(rule, index, false)));
       looks.forEach(({s, host}) => host.replaceChildren(renderRuleCard(state[s.key], -1, true, {
-        id: s.id, title: s.title, placeholder: s.placeholder
+        id: s.id, title: s.title, placeholder: s.placeholder, hint: DISTANCE ? DISTANCE_TEXT_HINT + ' Empty = ' + s.placeholder + '.' : undefined
       })));
       return;
     }
@@ -401,7 +486,8 @@
       rule.text = v;
       saveRules();
     }), section?.hint ? section.hint : TRAVEL
-      ? `Use {state}, {elapsed} (min), {distance}, {label} or {value:attribute.path}; \\n starts a new line. Empty = ${textPlaceholder}.`
+      ? (DISTANCE ? DISTANCE_TEXT_HINT + ` Empty = ${textPlaceholder}.`
+        : `Use {state}, {elapsed} (min), {distance}, {label} or {value:attribute.path}; \\n starts a new line. Empty = ${textPlaceholder}.`)
       : SETTING
       ? 'Use {value} (with unit), {name}, {change} (what the key does, e.g. "+1 s"), {step}, {unit}, {label} or {value:attribute.path}; \\n starts a new line. Empty = "{label}\\n{value}" on Setting Select, "{change}" on Decrease and Increase.'
       : UEC
@@ -936,6 +1022,36 @@
     }
   });
   useSetting('deceleration', (v) => showDeceleration(v));
+  if (WEB) {
+    useSetting('url', (v) => {
+      if (urlInput) {
+        urlInput.value = typeof v === 'string' ? v : '';
+      }
+    });
+    useSetting('availableRule', (v) => {
+      state.availableRule = v && typeof v === 'object' ? v : {op: 'always'};
+      state.availableRule.op = 'always';
+      renderRules();
+    });
+  }
+  if (DISTANCE) {
+    useSetting('alertSeconds', (v) => {
+      if (alertSecondsInput) {
+        alertSecondsInput.value = Number.isFinite(v) ? String(v) : '';
+      }
+    });
+  }
+  if (SETTING) {
+    useSetting('setName', (v) => {
+      if (setNameInput) {
+        setNameInput.value = typeof v === 'string' ? v : '';
+      }
+    });
+    useSetting('settingIds', (v) => {
+      settingIds = Array.isArray(v) && v.length > 0 ? v : null;
+      renderSettingChecks();
+    });
+  }
   useSetting('decimals', (v) => {
     state.decimals = Number.isFinite(v) ? v : null;
     if (decimalsInput) {
@@ -978,6 +1094,9 @@
 
   SCPI?.util?.onDocumentReady?.(() => {
     renderRules();
+    if (SETTING) {
+      renderSettingChecks();
+    }
     SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
   });
 

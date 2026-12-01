@@ -19,26 +19,60 @@ public enum LiveSettingAction
 ///     show that change (the value is on the Selector key). Rules, images, colors, flash and sounds work as on the
 ///     other telemetry keys; rules
 ///     can test the selected value (<see cref="LiveSettingsService.SelectedPath" />) and every setting
-///     (<c>setting.radar</c>, ...). Texts can use {value}, {name}, {step}, {change}, {unit} and {label}.
+///     (<c>setting.radar</c>, ...). Texts can use {value}, {name}, {step}, {change}, {unit} and {label}. The DECEL
+///     setting is an action on the recorded deceleration runs: Decrease removes those of the current ship, Increase
+///     starts recording a run (when none is in progress). Keys with the same set name (<c>SetName</c>) work
+///     together; the Select key of a set can limit the settings the set cycles through (<c>SettingIds</c>).
 /// </summary>
-public sealed class LiveSettingEvaluator(LiveSettingsService settings, LiveSettingAction action)
+public sealed class LiveSettingEvaluator(
+    LiveSettingsService settings, LiveSettingAction action, DecelerationProfileService? profiles = null)
     : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
 {
+    private volatile string _set = string.Empty;
+
     private LiveSettingsService Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
 
+    // The key is always evaluated before it is pressed, so the set name is that of the current key settings.
     public void OnKeyPressed()
     {
+        string set = _set;
         switch (action)
         {
             case LiveSettingAction.Select:
-                Settings.SelectNext();
-                break;
-            case LiveSettingAction.Decrease:
-                Settings.Adjust(-1);
+                Settings.SelectNext(set);
                 break;
             default:
-                Settings.Adjust(1);
+                bool increase = action == LiveSettingAction.Increase;
+                if (Settings.SelectedFor(set).Id == LiveSettingsService.DecelId)
+                {
+                    PressDecel(increase);
+                }
+                else
+                {
+                    Settings.Adjust(increase ? 1 : -1, set);
+                }
+
                 break;
+        }
+    }
+
+    private void PressDecel(bool record)
+    {
+        if (profiles == null)
+        {
+            return;
+        }
+
+        if (!record)
+        {
+            profiles.ClearCurrentShip();
+            return;
+        }
+
+        DateTime now = DateTime.UtcNow;
+        if (profiles.Status(now).Phase == DecelerationRecordingPhase.Idle)
+        {
+            profiles.Arm(now);
         }
     }
 
@@ -47,7 +81,14 @@ public sealed class LiveSettingEvaluator(LiveSettingsService settings, LiveSetti
     {
         ArgumentNullException.ThrowIfNull(display);
 
-        LiveSettingDefinition selected = Settings.Selected;
+        string set = display.SetName?.Trim() ?? string.Empty;
+        _set = set;
+        if (action == LiveSettingAction.Select)
+        {
+            Settings.ConfigureSet(set, display.SettingIds);
+        }
+
+        LiveSettingDefinition selected = Settings.SelectedFor(set);
         double value = Settings.Get(selected.Id);
 
         TelemetryValue? Resolve(string path)

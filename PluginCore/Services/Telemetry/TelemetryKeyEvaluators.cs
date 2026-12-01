@@ -107,7 +107,7 @@ public sealed class DecelerationEvaluator(DecelerationProfileService? profiles =
             ? read.Number
             : null;
 
-        bool recorded = UsesRecordedProfile(options, field);
+        bool recorded = UsesRecordedProfile(field);
         _recordedMode = recorded;
 
         DecelerationEstimate? estimate;
@@ -172,16 +172,9 @@ public sealed class DecelerationEvaluator(DecelerationProfileService? profiles =
             TelemetryTextFormatter.Apply(template, label, value, path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals), tokens));
     }
 
-    // Ship speed uses the recorded profile unless the key was set to extrapolate live.
-    private bool UsesRecordedProfile(TelemetryDecelerationSettings options, TelemetryField field)
-    {
-        if (profiles == null || field.Path != DecelerationProfileService.SpeedPath)
-        {
-            return false;
-        }
-
-        return !string.Equals(options.Mode, TelemetryDecelerationSettings.ModeLive, StringComparison.OrdinalIgnoreCase);
-    }
+    // Ship speed uses the recorded profile; other attributes extrapolate live.
+    private bool UsesRecordedProfile(TelemetryField field) =>
+        profiles != null && field.Path == DecelerationProfileService.SpeedPath;
 
     private DecelerationEstimate? ProfileEstimateFor(TelemetrySnapshot? snapshot, double? speed)
     {

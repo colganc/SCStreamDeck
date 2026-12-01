@@ -102,13 +102,16 @@ Use the three `Setting` keys to change values while flying instead of setting th
 - **H-FUEL** and **Q-FUEL** (default 25% each): the hydrogen and quantum fuel level at which `Hydrogen fuel low` / `Quantum fuel low` turn `On`, 0 to 100% in steps of 5%.
 - **O-SPD** (default 200 m/s): the speed from which `Over speed` is `On`, 50 to 1000 m/s in steps of 50.
 - **D-SPD** (default 3 m/s): the upper speed of `Drift` (the lower speed is fixed at 0.1 m/s), 0.5 to 10 m/s in steps of 0.5.
+- **DIST** (default 10 km): the target distance of the `Distance` key, 5 to 100 km in steps of 5.
+- **DECEL**: manages the recorded `Deceleration` runs. `Setting Select` shows `-CLEAR` / `+REC`. `Setting Decrease` (**CLEAR**) removes the recorded runs of the ship you are flying, in every master mode (SCM and NAV); other ships keep theirs, and nothing happens without a ship in telemetry. `Setting Increase` (**REC**) arms a recording like pressing the `Deceleration` key (nothing happens while one is already armed or recording).
 - **SOUNDS** (default ON): switches the sounds of rules (the sound of a rule that becomes active) on or off. Press `Setting Decrease` for OFF and `Setting Increase` for ON. Press sounds (the click sound of a key) are not affected. A sound that would have played while SOUNDS is OFF is skipped, not played later.
 
 1. Drag `Setting Select`, `Setting Decrease` and `Setting Increase` onto three keys.
 2. `Setting Select` shows the selected setting and its value (`RADAR` / `10 s`). **Press it** to select the next setting; after the last one it starts again at the first.
 3. `Setting Decrease` and `Setting Increase` lower / raise the selected setting by one step and only show that change (`-1 s`, `+5%`, `OFF`, `ON`); the value is on `Setting Select`. The calculated attributes use the new value immediately, on every key.
-4. The values are shared by all keys and saved in `%APPDATA%\SCStreamDeck\live-settings.json`, so they survive restarts and plugin updates. The selection starts at RADAR each time the plugin starts.
-5. Rules, images, colors, flash, sounds and **format templates** work as on `Advanced Telemetry Display`. Rules can test `Settings › ...` (for example to turn a key red at the lowest value) and `Selected setting`. Texts can use `{value}` (with unit), `{name}`, `{change}`, `{step}`, `{unit}`, `{label}` and `{value:attribute.path}`; the defaults are `{label}\n{value}` (Select) and `{change}` (Decrease and Increase).
+4. The values are global (shared by all keys and sets) and saved in `%APPDATA%\SCStreamDeck\live-settings.json`, so they survive restarts and plugin updates. The setting each set has selected is saved too, so every set is back at the same setting when the plugin starts again (a saved setting that the set no longer cycles through is replaced by its first one).
+5. **Sets**: you can have any number of sets of Setting keys, for example one for flying and one for the ship's systems. Give the three keys of a set (and only those) the same name in the **Set** field of their Property Inspector; keys without a name form the default set. Every set has its own selection, so `Setting Select` of one set does not change what the keys of another set adjust. On the `Setting Select` key of a set, the **Settings** checkboxes choose which settings the set cycles through (all by default; at least one stays checked). Set the checkboxes on the Select key only; the Decrease and Increase keys ignore them. Names are not case sensitive.
+6. Rules, images, colors, flash, sounds and **format templates** work as on `Advanced Telemetry Display`. Rules can test `Settings › ...` (for example to turn a key red at the lowest value) and `Selected setting` (of the key's own set). Texts can use `{value}` (with unit), `{name}`, `{change}`, `{step}`, `{unit}`, `{label}` and `{value:attribute.path}`; the defaults are `{label}\n{value}` (Select) and `{change}` (Decrease and Increase).
 
 ## Deceleration Key
 
@@ -116,11 +119,11 @@ Use `Deceleration` to see how far you will still travel, and how long it will ta
 
 1. Drag `Deceleration` onto a key and open the Property Inspector.
 2. Pick a numeric attribute (for example `Vehicle State Flight Instruments › Speed`).
-3. Set the **Estimate** mode (see below) and, for the live rate, the **Window** (ms, default 1000): the key compares the value now with the value one window ago. A longer window gives a steadier estimate, a shorter one reacts faster.
+3. For the live rate (used for attributes other than ship speed) set the **Window** (ms, default 1000): the key compares the value now with the value one window ago. A longer window gives a steadier estimate, a shorter one reacts faster.
 4. Choose what to **Show**: units and time, units only, or time only. **Divide by** changes the order of magnitude of the units (1000 turns meters into kilometers; pick a preset or type your own) and **Unit** is the suffix shown after them, for example `km`. **Round units** / **Round time** round to a multiple in the displayed unit (for example 0.5 shows 2.0 km instead of 1.96 km, 50 shows 1,950 m instead of 1,963 m); empty keeps one decimal.
 5. Rules work like those of `Advanced Telemetry Display`: each rule combines conditions (all / any) on **any attributes** and on the estimate itself (`Estimate (units)` in the displayed unit, `Estimate (time, s)`). Example: "Estimate (units) is less than 2 AND Is Landed is Off" turns the key red when you are braking within 2 km of standing still while flying. A condition on the estimate is false while there is no estimate. Rules, images, colors, flash, sounds and several press actions per rule work as on the advanced key. Texts can use `{units}`, `{time}`, `{value}` (the selected output), `{label}` and `{value:attribute.path}` for any attribute. Rules saved earlier with a single comparison are converted to a condition on the estimate when you open the settings.
 
-The **Estimate** option decides how the value is estimated. For the ship's speed the default (`Automatic`, same as `Recorded runs`) uses the deceleration your ship actually showed:
+For the ship's speed the key uses the deceleration your ship actually showed (the **DECEL** setting on the [Setting keys](#setting-keys) can clear the recorded runs of the current ship or start a recording):
 
 1. Press the key. It shows `Armed`; the plugin waits until the speed starts falling from a steady speed of at least 20 m/s.
 2. Release the throttle and let the ship slow to a stop. The key shows `REC` and the speed, and `Saved` with the number of runs for this ship when the speed reaches zero.
@@ -130,7 +133,7 @@ The **Armed**, **Recording**, **Saved** and **Discarded** states each have their
 
 A run is discarded when the speed rises again, you boost, land or change ship, the speed stops falling for 10 seconds, or you press the key again while armed or recording (that press only cancels and does not run the rule's press action; the press that arms the recording still runs it). Without a recorded run for the current ship the key shows `—`. Profiles are stored in `%APPDATA%\SCStreamDeck\deceleration-profiles.json`, so they survive plugin updates.
 
-**Live rate** (and any attribute other than speed) assumes the value keeps dropping at the rate seen over the window: time = value / rate and units = value² / (2 × rate). It needs one full window of history first, and while the value is not clearly decreasing (constant, increasing, already zero, or no data) the key shows `—` and uses the Default section.
+**Live rate** (any attribute other than speed) assumes the value keeps dropping at the rate seen over the window: time = value / rate and units = value² / (2 × rate). It needs one full window of history first, and while the value is not clearly decreasing (constant, increasing, already zero, or no data) the key shows `—` and uses the Default section.
 
 ## UEC Tracker Key
 
@@ -156,6 +159,32 @@ Use `Travel` to measure how long something takes and how far you travelled meanw
 3. Conditions in the Unavailable rules can test `Travel › State` (Idle, Running, Stopped), `Travel › Elapsed (min)` and `Travel › Distance (m)`, besides any telemetry attribute. Texts can use `{elapsed}`, `{distance}`, `{state}`, `{label}` and `{value:attribute.path}`.
 
 The key needs the game's telemetry server to be enabled.
+
+## Distance Key
+
+Use `Distance` to get an alert at the moment you have to start braking in order to stop at a certain distance from where you pressed the key.
+
+1. Set the target distance with the **DIST** setting of the [Setting keys](#setting-keys): 5 to 100 km in steps of 5 km, default 10 km. The target is read while the key runs, so changing it takes effect at once.
+2. Drag `Distance` onto a key. In its Property Inspector set the **Alert (s)** time (how long the alert look stays, 1 to 600 seconds, default 5). The key has three looks, each with its own text, image, colors, **format template**, flash, sound and extra press actions:
+    - **Off**: the default look, also shown after an alert (default text `{label}\n{target}`). Pressing the key starts counting.
+    - **Running**: shown while counting (default text `Running\n{remaining}`). Pressing the key switches it off.
+    - **Alert**: shown when you have to start braking now (default text `BRAKE\n{remaining}`), for the configured time; then the key goes back to Off. Pressing the key switches it off.
+    - **Unavailable**: rules like those of the `Travel` key; while one matches the key shows that look and does nothing when pressed.
+3. The distance travelled is counted like on the `Travel` key (the speed integrated over time). The alert comes when the distance travelled plus the distance your ship needs to stop from its current speed reaches the target. The stopping distance comes from the deceleration recorded for the current ship, the same data as the `Deceleration` key uses (record runs there first; the DECEL setting arms a recording too). Without a recorded run for the current ship (or without a speed) there is no estimate, and the key only alerts when the target itself is reached.
+4. Texts can use `{state}`, `{distance}` (travelled), `{remaining}` (to the target), `{target}`, `{brake}` (the distance needed to stop now, `—` without an estimate), `{label}` and `{value:attribute.path}`. Conditions can test `Distance › State` (Off, Running, Alert), `Distance travelled (m)`, `Distance remaining (m)` and `Target distance (m)`, besides any telemetry attribute.
+
+The state is shared by all `Distance` keys. The key needs the game's telemetry server to be enabled.
+
+## Web Link Key
+
+Use `Web Link` to open a web page in your browser with one press, for example the wiki page of the ship you are flying.
+
+1. Drag `Web Link` onto a key and fill in the **Address**, for example `https://starcitizen.tools/{ship}`. A browser window that is already open gets a new tab; otherwise the default browser starts.
+2. The address and the texts can contain `{ship}` (the name of your ship, for example `Gladius`), `{class}` (its class name, for example `AEGS_Gladius`) and `{manufacturer}` (for example `Aegis Dynamics`). In the address they are percent-encoded for you. Texts can also use `{label}` and `{value:attribute.path}`.
+3. The key has two looks, each with its own text, image, colors, **format template**, flash, sound and extra press actions: **Available** (the game reports a ship; default text `{label}\n{ship}`; pressing opens the address) and **Default** (no ship; default text `{label}`; pressing opens nothing).
+4. Only `http` and `https` addresses are opened (an address without a scheme gets `https://`).
+
+The key needs the game's telemetry server to be enabled; the ship comes from the vehicle data it reports.
 
 ## Config Key and format templates
 

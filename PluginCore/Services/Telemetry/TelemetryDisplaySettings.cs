@@ -148,19 +148,9 @@ public sealed class TelemetryDecelerationSettings
     public const string OutputTime = "time";
     public const string OutputBoth = "both";
 
-    public const string ModeRecorded = "recorded";
-    public const string ModeLive = "live";
-
     public const int DefaultWindowMs = 1000;
     public const int MinWindowMs = 200;
     public const int MaxWindowMs = 30_000;
-
-    /// <summary>
-    ///     <see cref="ModeRecorded" /> estimates ship speed from the deceleration recorded for the current ship;
-    ///     <see cref="ModeLive" /> extrapolates the reduction seen over the window. Empty = recorded for ship speed,
-    ///     live for any other attribute.
-    /// </summary>
-    [JsonProperty("mode")] public string? Mode { get; set; }
 
     /// <summary>Observation period over which the reduction is measured.</summary>
     [JsonProperty("windowMs")] public int? WindowMs { get; set; }
@@ -208,6 +198,12 @@ public sealed class TelemetryDisplaySettings
     /// <summary>Text used for {label}. Empty uses the field's friendly name.</summary>
     [JsonProperty("label")] public string? Label { get; set; }
 
+    /// <summary>Setting keys only: the name of the set the key belongs to. Empty = the default set.</summary>
+    [JsonProperty("setName")] public string? SetName { get; set; }
+
+    /// <summary>Setting Select key only: the ids of the settings its set cycles through. Empty = all of them.</summary>
+    [JsonProperty("settingIds")] public List<string>? SettingIds { get; set; }
+
     [JsonProperty("decimals")] public int? Decimals { get; set; }
 
     /// <summary>Evaluated in order; the first matching rule wins.</summary>
@@ -236,4 +232,27 @@ public sealed class TelemetryDisplaySettings
 
     /// <summary>Travel key: look and press actions while the values of a stopped measurement are shown.</summary>
     [JsonProperty("stoppedRule")] public TelemetryRule StoppedRule { get; set; } = new();
+
+    /// <summary>Distance key: look and press actions while it is off (the default; pressing starts it).</summary>
+    [JsonProperty("offRule")] public TelemetryRule OffRule { get; set; } = new();
+
+    /// <summary>Distance key: look and press actions while the alert is shown (the ship has to brake now).</summary>
+    [JsonProperty("alertRule")] public TelemetryRule AlertRule { get; set; } = new();
+
+    /// <summary>Distance key: how long the alert is shown, in seconds. Empty = 5.</summary>
+    [JsonProperty("alertSeconds")] public int? AlertSeconds { get; set; }
+
+    /// <summary>Web Link key: the address to open; may contain {ship}, {class} and {manufacturer}.</summary>
+    [JsonProperty("url")] public string? Url { get; set; }
+
+    /// <summary>Web Link key: look and press actions while the telemetry reports a ship.</summary>
+    [JsonProperty("availableRule")] public TelemetryRule AvailableRule { get; set; } = new();
+
+    [JsonIgnore]
+    public TimeSpan AlertDuration =>
+        TimeSpan.FromSeconds(Math.Clamp(AlertSeconds ?? DefaultAlertSeconds, MinAlertSeconds, MaxAlertSeconds));
+
+    public const int DefaultAlertSeconds = 5;
+    public const int MinAlertSeconds = 1;
+    public const int MaxAlertSeconds = 600;
 }

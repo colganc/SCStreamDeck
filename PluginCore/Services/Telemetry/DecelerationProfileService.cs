@@ -73,6 +73,41 @@ public sealed class DecelerationProfileService : IDisposable
     public ProfileEstimate? Estimate(string shipKey, double speed, double density) =>
         string.IsNullOrEmpty(shipKey) ? null : Profile(shipKey, create: false)?.Estimate(speed, density);
 
+    /// <summary>
+    ///     Removes the recorded runs of the ship the player is flying, in every master mode. Returns the number of
+    ///     profiles removed (0 when no ship is known or nothing was recorded).
+    /// </summary>
+    public int ClearCurrentShip()
+    {
+        TelemetrySnapshot? snapshot = _telemetry.Snapshot;
+        if (snapshot == null || !snapshot.TryGetValue(ClassPath, out TelemetryValue ship) || string.IsNullOrWhiteSpace(ship.Text))
+        {
+            return 0;
+        }
+
+        string prefix = ship.Text + "|";
+        int removed;
+        lock (_gate)
+        {
+            _profiles ??= Load();
+            string[] keys = _profiles.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+            foreach (string key in keys)
+            {
+                _profiles.Remove(key);
+            }
+
+            removed = keys.Length;
+        }
+
+        if (removed > 0)
+        {
+            Save();
+            ProfilesChanged?.Invoke();
+        }
+
+        return removed;
+    }
+
     /// <summary>Starts waiting for the throttle to be released.</summary>
     public void Arm(DateTime nowUtc)
     {

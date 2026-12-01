@@ -13,4 +13,6 @@ namespace SCStreamDeck.ActionKeys;
 [PluginActionId("com.jarex985.scstreamdeck.settingincrease")]
 public sealed class SettingIncreaseKey(SDConnection connection, InitialPayload payload)
     : TelemetryDisplayKeyBase(connection, payload,
-        new LiveSettingEvaluator(ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Increase));
+        new LiveSettingEvaluator(
+            ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Increase,
+            ServiceLocator.GetService<DecelerationProfileService>()));

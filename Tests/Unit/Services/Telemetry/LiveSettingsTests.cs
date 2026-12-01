@@ -38,7 +38,7 @@ public sealed class LiveSettingsTests : IDisposable
     public void Names_FitOnAKey()
     {
         LiveSettingsService.Definitions.Select(d => d.Name).Should()
-            .Equal("RADAR", "H-FUEL", "Q-FUEL", "O-SPD", "D-SPD", "SOUNDS").And.OnlyContain(n => n.Length <= 6);
+            .Equal("RADAR", "H-FUEL", "Q-FUEL", "O-SPD", "D-SPD", "DIST", "DECEL", "SOUNDS").And.OnlyContain(n => n.Length <= 6);
     }
 
     [Fact]
@@ -115,6 +115,39 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Sets_HaveTheirOwnSelectionAndShareTheValues()
+    {
+        LiveSettingsService service = NewService();
+
+        service.SelectNext("flight");
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.HydrogenId);
+        service.SelectedFor("FLIGHT ").Id.Should().Be(LiveSettingsService.HydrogenId); // name is trimmed, not case sensitive
+        service.SelectedFor("ground").Id.Should().Be(LiveSettingsService.RadarId);
+        service.Selected.Id.Should().Be(LiveSettingsService.RadarId);
+
+        service.Adjust(1, "flight").Should().BeTrue();
+        service.HydrogenLevel.Should().Be(30);
+    }
+
+    [Fact]
+    public void ConfigureSet_LimitsTheSettingsTheSetCyclesThrough()
+    {
+        LiveSettingsService service = NewService();
+        service.ConfigureSet("flight", [LiveSettingsService.OverSpeedId, LiveSettingsService.SoundsId, "unknown"]);
+
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.OverSpeedId);
+        service.SelectNext("flight");
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.SoundsId);
+        service.SelectNext("flight");
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.OverSpeedId);
+
+        service.ConfigureSet("flight", ["unknown"]);
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.OverSpeedId);
+        service.SelectNext("flight");
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.DriftSpeedId);
+    }
+
+    [Fact]
     public void FuelLevels_AreInPercentWithStepsOfFive()
     {
         LiveSettingsService service = NewService();
@@ -162,19 +195,37 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Values_SurviveARestart()
+    public void ValuesAndTheSelectionOfEverySet_SurviveARestart()
     {
         LiveSettingsService first = NewService();
         first.Adjust(1);
         first.Adjust(1);
         first.SelectNext();
         first.Adjust(-1);
+        first.SelectNext("flight");
+        first.SelectNext("flight");
 
         LiveSettingsService second = NewService();
 
         second.CutoffSeconds.Should().Be(12);
         second.HydrogenLevel.Should().Be(20);
-        second.Selected.Id.Should().Be(LiveSettingsService.RadarId);
+        second.Selected.Id.Should().Be(LiveSettingsService.HydrogenId);
+        second.SelectedFor("flight").Id.Should().Be(LiveSettingsService.QuantumId);
+        second.SelectedFor("ground").Id.Should().Be(LiveSettingsService.RadarId);
+    }
+
+    [Fact]
+    public void SavedSelection_FallsBackToTheFirstAllowedSettingAndIgnoresUnknownIds()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(
+            Path.Combine(_directory, "live-settings.json"),
+            """{"version":1,"values":{},"selected":{"":"gone","flight":"sounds"}}""");
+        LiveSettingsService service = NewService();
+
+        service.Selected.Id.Should().Be(LiveSettingsService.RadarId);
+        service.ConfigureSet("flight", [LiveSettingsService.OverSpeedId, LiveSettingsService.DriftSpeedId]);
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.OverSpeedId);
     }
 
     [Fact]

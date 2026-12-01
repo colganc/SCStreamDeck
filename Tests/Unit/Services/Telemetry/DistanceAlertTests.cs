@@ -1,0 +1,174 @@
+using FluentAssertions;
+using SCStreamDeck.Services.Telemetry;
+
+namespace Tests.Unit.Services.Telemetry;
+
+public sealed class DistanceAlertTests : IDisposable
+{
+    private static readonly DateTime s_t0 = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+    private const string Ship = "ESPR_Talon|SCM";
+
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), "sc-distance-" + Guid.NewGuid().ToString("N"));
+    private readonly DecelerationProfileService _profiles;
+    private readonly LiveSettingsService _settings;
+    private readonly DistanceAlertTracker _tracker;
+
+    public DistanceAlertTests()
+    {
+        TelemetryService telemetry = new(new IdleSource());
+        _profiles = new DecelerationProfileService(telemetry, () => Path.Combine(_directory, "profiles.json"));
+        _settings = new LiveSettingsService(() => Path.Combine(_directory, "live-settings.json"));
+        _tracker = new DistanceAlertTracker(telemetry, _profiles, _settings);
+    }
+
+    public void Dispose()
+    {
+        _tracker.Dispose();
+        _profiles.Dispose();
+        if (Directory.Exists(_directory))
+        {
+            Directory.Delete(_directory, true);
+        }
+    }
+
+    private sealed class IdleSource : ITelemetryStreamSource
+    {
+        public async IAsyncEnumerable<TelemetrySnapshot> StreamAsync(
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+            yield break;
+        }
+    }
+
+    // A recorded run with a constant deceleration of 10 m/s²: stopping from 100 m/s takes 500 m.
+    private void RecordRun()
+    {
+        List<DecelerationSample> samples = [];
+        for (double t = 0; t <= 20; t += 0.5)
+        {
+            samples.Add(new DecelerationSample(s_t0.AddSeconds(t), 200 - (10 * t), 0));
+        }
+
+        _profiles.AddRun(Ship, samples);
+    }
+
+    private static readonly TimeSpan s_alert = TimeSpan.FromSeconds(5);
+
+    [Fact]
+    public void TheTargetIsTheDistSettingWithADefaultOfTenKilometers()
+    {
+        _tracker.TargetMeters.Should().Be(10_000);
+        LiveSettingsService.Definitions.Single(d => d.Id == LiveSettingsService.DistanceId)
+            .Should().Match<LiveSettingDefinition>(d => d.Name == "DIST" && d.Min == 5 && d.Max == 100 && d.Step == 5);
+    }
+
+    [Fact]
+    public void ItAlertsWhenTheDistanceTravelledPlusTheStoppingDistanceReachesTheTarget()
+    {
+        RecordRun();
+        _tracker.Toggle(s_t0, 100, 0, Ship, false).State.Should().Be(DistanceAlertState.Running);
+
+        _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(4));
+        _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(4.9));
+        DistanceAlertReading running = _tracker.Read(s_t0.AddSeconds(4.9), s_alert);
+
+        // 100 m/s for 4.9 s: 490 m travelled, still far from the target
+        running.State.Should().Be(DistanceAlertState.Running);
+        running.BrakingMeters.Should().BeApproximately(500, 10);
+
+        for (int second = 5; second <= 90; second += 5)
+        {
+            _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(second));
+        }
+
+        _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(94)); // 9,400 + 500 m is still short of the 10,000 m target
+        _tracker.Read(s_t0.AddSeconds(94), s_alert).State.Should().Be(DistanceAlertState.Running);
+
+        _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(96)); // 9,600 + 500 m
+        DistanceAlertReading alert = _tracker.Read(s_t0.AddSeconds(96), s_alert);
+        alert.State.Should().Be(DistanceAlertState.Alert);
+        alert.Meters.Should().BeApproximately(9_600, 1);
+    }
+
+    [Fact]
+    public void WithoutARecordedRunItOnlyAlertsAtTheTarget()
+    {
+        _tracker.Toggle(s_t0, 1_000, 0, Ship, false);
+
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(4));
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(8));
+        _tracker.Read(s_t0.AddSeconds(8), s_alert).Should().Match<DistanceAlertReading>(
+            r => r.State == DistanceAlertState.Running && r.BrakingMeters == null);
+
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(10)); // 10,000 m
+        _tracker.Read(s_t0.AddSeconds(10), s_alert).State.Should().Be(DistanceAlertState.Alert);
+    }
+
+    [Fact]
+    public void TheAlertEndsAfterTheConfiguredTimeAndTheKeyIsOffAgain()
+    {
+        _tracker.Toggle(s_t0, 1_000, 0, Ship, false);
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(4));
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(8));
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(10));
+        DateTime alertAt = s_t0.AddSeconds(10);
+
+        _tracker.Read(alertAt.AddSeconds(4.9), s_alert).State.Should().Be(DistanceAlertState.Alert);
+        _tracker.Read(alertAt.AddSeconds(5), s_alert).State.Should().Be(DistanceAlertState.Off);
+        _tracker.Read(alertAt.AddSeconds(6), TimeSpan.FromSeconds(60)).State.Should().Be(DistanceAlertState.Off);
+    }
+
+    [Fact]
+    public void PressingSwitchesItOffAndTheNextPressStartsFromZero()
+    {
+        _tracker.Toggle(s_t0, 100, 0, Ship, false);
+        _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(4));
+
+        _tracker.Toggle(s_t0.AddSeconds(5), 100, 0, Ship, false).State.Should().Be(DistanceAlertState.Off);
+        _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(8)); // ignored while off
+
+        DistanceAlertReading restarted = _tracker.Toggle(s_t0.AddSeconds(20), 100, 0, Ship, false);
+        restarted.State.Should().Be(DistanceAlertState.Running);
+        restarted.Meters.Should().Be(0);
+    }
+
+    [Fact]
+    public void TheEvaluatorShowsTheLooksOfEachState()
+    {
+        System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        try
+        {
+            AssertLooks();
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    private void AssertLooks()
+    {
+        DistanceAlertEvaluator evaluator = new(_tracker);
+        TelemetryDisplaySettings display = new()
+        {
+            AlertSeconds = 5, AlertRule = new TelemetryRule { Text = "Brake {remaining}" }
+        };
+
+        TelemetryEvaluation off = evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0);
+        off.Text.Should().Be("Distance\n10.00 km");
+        off.Disabled.Should().BeFalse();
+
+        _tracker.Toggle(s_t0, 1_000, 0, Ship, false);
+        evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0).Text.Should().Be("Running\n10.00 km");
+
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(4));
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(8));
+        _tracker.Observe(1_000, 0, Ship, s_t0.AddSeconds(10));
+        TelemetryEvaluation alert = evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0.AddSeconds(11));
+        alert.Text.Should().Be("Brake 0 m");
+
+        evaluator.Evaluate(display, null, TelemetrySchema.Bundled, s_t0.AddSeconds(16)).Text.Should().Be("Distance\n10.00 km");
+    }
+}
