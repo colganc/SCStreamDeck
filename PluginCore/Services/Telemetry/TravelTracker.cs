@@ -36,6 +36,12 @@ public sealed class TravelTracker(TelemetryService telemetry) : IDisposable
     private (DateTime At, double Speed)? _previous;
     private IDisposable? _subscription;
 
+    /// <summary>
+    ///     Whether a running measurement listens to the telemetry updates. Tests switch it off so that updates of the
+    ///     connection state cannot interrupt the speed samples they feed in themselves.
+    /// </summary>
+    internal bool ListenToTelemetry { get; init; } = true;
+
     public void Dispose()
     {
         lock (_gate)
@@ -81,7 +87,7 @@ public sealed class TravelTracker(TelemetryService telemetry) : IDisposable
                 _meters = 0;
                 _previous = null;
                 ObserveLocked(speed, nowUtc);
-                _subscription ??= _telemetry.Subscribe(OnTelemetryUpdated);
+                _subscription ??= ListenToTelemetry ? _telemetry.Subscribe(OnTelemetryUpdated) : null;
             }
 
             return ReadLocked(nowUtc);

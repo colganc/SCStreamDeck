@@ -18,7 +18,7 @@ public sealed class TravelTests
         }
     }
 
-    private static TravelTracker NewTracker() => new(new TelemetryService(new IdleSource()));
+    private static TravelTracker NewTracker() => new(new TelemetryService(new IdleSource())) { ListenToTelemetry = false };
 
     private static TelemetrySnapshot Speed(double value) => new(new Dictionary<string, IReadOnlyDictionary<string, TelemetryValue>>
     {
@@ -107,7 +107,7 @@ public sealed class TravelTests
     public void Tracker_ReadsTheSpeedFromTheTelemetryWhenToggled()
     {
         TelemetryService telemetry = new(new IdleSource());
-        using TravelTracker tracker = new(telemetry);
+        using TravelTracker tracker = new(telemetry) { ListenToTelemetry = false };
         telemetry.ApplyFrame(Speed(80), s_t0);
 
         tracker.Toggle(s_t0);
