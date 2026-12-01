@@ -64,7 +64,7 @@ public sealed class LiveSettingsService
         new(RadarId, "RADAR", "s", TelemetryCalculatedAttributes.DefaultCutoffSeconds, 1, 20, 1),
         new(HydrogenId, "H-FUEL", "%", TelemetryCalculatedAttributes.DefaultFuelLevel, 0, 100, 5),
         new(QuantumId, "Q-FUEL", "%", TelemetryCalculatedAttributes.DefaultFuelLevel, 0, 100, 5),
-        new(OverSpeedId, "O-SPD", "m/s", TelemetryCalculatedAttributes.DefaultOverSpeed, 10, 1000, 10),
+        new(OverSpeedId, "O-SPD", "m/s", TelemetryCalculatedAttributes.DefaultOverSpeed, 50, 1000, 50),
         new(DriftSpeedId, "D-SPD", "m/s", TelemetryCalculatedAttributes.DefaultDriftSpeed, 0.5, 10, 0.5),
         new(SoundsId, "SOUNDS", string.Empty, 1, 0, 1, 1, IsToggle: true)
     ];

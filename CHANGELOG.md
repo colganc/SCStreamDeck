@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.6.2.0 - Patch Release
+
+### Features / Improvements
+
+- The **O-SPD** (over speed) setting now changes in steps of 50 m/s instead of 10 m/s, from 50 to 1000 m/s (default 200 m/s). A value saved below 50 m/s is raised to 50 m/s.
+
+---
+
 ## v1.6.1.0 - Patch Release
 
 ### Features / Improvements

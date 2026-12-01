@@ -57,7 +57,7 @@ public sealed class LiveSettingsTests : IDisposable
         service.SelectNext();
         service.Adjust(-1);
 
-        service.Calculated.Should().Be(new CalculatedSettings(10, 25, 25, 210, 2.5));
+        service.Calculated.Should().Be(new CalculatedSettings(10, 25, 25, 250, 2.5));
         Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Select)).Text.Should().Be("D-SPD\n2.5 m/s");
         Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Increase)).Text.Should().Be("+0.5 m/s");
 

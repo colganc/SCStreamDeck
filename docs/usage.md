@@ -100,7 +100,7 @@ Use the three `Setting` keys to change values while flying instead of setting th
 
 - **RADAR** (default 10 s): the radar altitude cut-off above, 1 to 20 seconds in steps of 1 second.
 - **H-FUEL** and **Q-FUEL** (default 25% each): the hydrogen and quantum fuel level at which `Hydrogen fuel low` / `Quantum fuel low` turn `On`, 0 to 100% in steps of 5%.
-- **O-SPD** (default 200 m/s): the speed from which `Over speed` is `On`, 10 to 1000 m/s in steps of 10.
+- **O-SPD** (default 200 m/s): the speed from which `Over speed` is `On`, 50 to 1000 m/s in steps of 50.
 - **D-SPD** (default 3 m/s): the upper speed of `Drift` (the lower speed is fixed at 0.1 m/s), 0.5 to 10 m/s in steps of 0.5.
 - **SOUNDS** (default ON): switches the sounds of rules (the sound of a rule that becomes active) on or off. Press `Setting Decrease` for OFF and `Setting Increase` for ON. Press sounds (the click sound of a key) are not affected. A sound that would have played while SOUNDS is OFF is skipped, not played later.
 
