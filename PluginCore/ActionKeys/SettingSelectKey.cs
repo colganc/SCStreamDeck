@@ -14,4 +14,6 @@ namespace SCStreamDeck.ActionKeys;
 [PluginActionId("com.jarex985.scstreamdeck.settingselect")]
 public sealed class SettingSelectKey(SDConnection connection, InitialPayload payload)
     : TelemetryDisplayKeyBase(connection, payload,
-        new LiveSettingEvaluator(ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Select));
+        new LiveSettingEvaluator(
+            ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Select,
+            ServiceLocator.GetService<DecelerationProfileService>()));

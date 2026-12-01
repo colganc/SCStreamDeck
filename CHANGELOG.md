@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.7.5.0 - Patch Release
+
+### Features / Improvements
+
+- Fixed the `Setting Select` key of the **DECEL** setting always showing `0 RUNS`; it now shows the runs recorded for your ship.
+
+---
+
 ## v1.7.4.0 - Patch Release
 
 ### Features / Improvements
