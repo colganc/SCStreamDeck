@@ -154,7 +154,7 @@
         }
       ],
       "SupportedInMultiActions": false,
-      "Tooltip": "Shows the setting that can be changed while flying (for example the close radar altitude cut-off) and its value; press to select the next setting",
+      "Tooltip": "Shows the setting that can be changed while flying (for example the radar altitude cut-off) and its value; press to select the next setting",
       "UUID": "com.jarex985.scstreamdeck.settingselect",
       "PropertyInspectorPath": "PropertyInspector/Keys/Setting.html"
     },
@@ -211,7 +211,7 @@
   "Description": "Plugin that provides bindable actions for Star Citizen via Stream Deck.\nThis Plugin is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®,Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.",
   "Icon": "Images/pluginIcon",
   "URL": "https://github.com/Jarex985/SCStreamDeck",
-  "Version": "1.6.0.0",
+  "Version": "1.6.1.0",
   "CodePath": "com.jarex985.scstreamdeck.exe",
   "Category": "Star Citizen Stream Deck",
   "CategoryIcon": "Images/categoryIcon",

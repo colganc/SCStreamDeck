@@ -14,11 +14,11 @@ public sealed record LiveSettingDefinition(
     public double Clamp(double value) => double.IsFinite(value) ? Math.Clamp(value, Min, Max) : Default;
 
     public string Format(double value) =>
-        IsToggle ? (value >= 0.5 ? "On" : "Off") : FormatAmount(value, Unit);
+        IsToggle ? (value >= 0.5 ? "ON" : "OFF") : FormatAmount(value, Unit);
 
-    /// <summary>What pressing Decrease or Increase does, for example "-1 s", "+5%" or "On".</summary>
+    /// <summary>What pressing Decrease or Increase does, for example "-1 s", "+5%" or "ON".</summary>
     public string Change(bool increase) =>
-        IsToggle ? (increase ? "On" : "Off") : (increase ? "+" : "-") + FormatAmount(Step, Unit);
+        IsToggle ? (increase ? "ON" : "OFF") : (increase ? "+" : "-") + FormatAmount(Step, Unit);
 
     /// <summary>The number without trailing zeros, followed by the unit, for example "5 s" or "50%".</summary>
     public static string FormatAmount(double value, string unit)
@@ -33,28 +33,25 @@ public sealed record LiveSettingDefinition(
     }
 }
 
-/// <summary>The fuel percentages at which a tank counts as low (warning) and critically low.</summary>
-public readonly record struct FuelLevels(double Warning, double Critical);
-
 /// <summary>
-///     Holds the settings that can be changed in real time: the radar altitude cut-offs (the number of seconds the
-///     calculated close and far radar altitudes look ahead), the hydrogen and quantum fuel warning and critical
-///     levels (percent), whether rule sounds play, and which of them the Setting keys currently change.
+///     Holds the settings that can be changed in real time: the radar altitude cut-off (the number of seconds the
+///     calculated radar altitude looks ahead), the hydrogen and quantum fuel levels (percent at which a tank counts
+///     as low), whether rule sounds play, and which of them the Setting keys currently change. Names are at most
+///     6 characters so they fit on a key.
 ///     The values are kept in a file outside the plugin folder, which Stream Deck replaces when the plugin is
 ///     installed again; the selection starts at the first setting every time the plugin starts.
 /// </summary>
 public sealed class LiveSettingsService
 {
-    public const string RadarCloseId = "radar_close";
-    public const string RadarFarId = "radar_far";
-    public const string HydrogenWarningId = "hydrogen_warning";
-    public const string HydrogenCriticalId = "hydrogen_critical";
-    public const string QuantumWarningId = "quantum_warning";
-    public const string QuantumCriticalId = "quantum_critical";
+    public const string RadarId = "radar";
+    public const string HydrogenId = "hydrogen_fuel";
+    public const string QuantumId = "quantum_fuel";
+    public const string OverSpeedId = "over_speed";
+    public const string DriftSpeedId = "drift_speed";
     public const string SoundsId = "sounds";
     public const string BackupFileName = "live-settings.json";
 
-    /// <summary>Prefix of the pseudo attributes rules can test (<c>setting.radar_close</c>, ...).</summary>
+    /// <summary>Prefix of the pseudo attributes rules can test (<c>setting.radar</c>, ...).</summary>
     public const string PathPrefix = "setting.";
 
     /// <summary>Pseudo attribute with the value of the selected setting.</summary>
@@ -64,13 +61,12 @@ public sealed class LiveSettingsService
 
     public static IReadOnlyList<LiveSettingDefinition> Definitions { get; } =
     [
-        new(RadarCloseId, "Radar close", "s", TelemetryCalculatedAttributes.DefaultCloseSeconds, 1, 120, 1),
-        new(RadarFarId, "Radar far", "s", TelemetryCalculatedAttributes.DefaultFarSeconds, 1, 120, 1),
-        new(HydrogenWarningId, "Hydrogen warn", "%", TelemetryCalculatedAttributes.DefaultFuelWarning, 0, 100, 5),
-        new(HydrogenCriticalId, "Hydrogen crit", "%", TelemetryCalculatedAttributes.DefaultFuelCritical, 0, 100, 5),
-        new(QuantumWarningId, "Quantum warn", "%", TelemetryCalculatedAttributes.DefaultFuelWarning, 0, 100, 5),
-        new(QuantumCriticalId, "Quantum crit", "%", TelemetryCalculatedAttributes.DefaultFuelCritical, 0, 100, 5),
-        new(SoundsId, "Sounds", string.Empty, 1, 0, 1, 1, IsToggle: true)
+        new(RadarId, "RADAR", "s", TelemetryCalculatedAttributes.DefaultCutoffSeconds, 1, 20, 1),
+        new(HydrogenId, "H-FUEL", "%", TelemetryCalculatedAttributes.DefaultFuelLevel, 0, 100, 5),
+        new(QuantumId, "Q-FUEL", "%", TelemetryCalculatedAttributes.DefaultFuelLevel, 0, 100, 5),
+        new(OverSpeedId, "O-SPD", "m/s", TelemetryCalculatedAttributes.DefaultOverSpeed, 10, 1000, 10),
+        new(DriftSpeedId, "D-SPD", "m/s", TelemetryCalculatedAttributes.DefaultDriftSpeed, 0.5, 10, 0.5),
+        new(SoundsId, "SOUNDS", string.Empty, 1, 0, 1, 1, IsToggle: true)
     ];
 
     private readonly object _gate = new();
@@ -93,13 +89,19 @@ public sealed class LiveSettingsService
 
     public static string PathFor(string id) => PathPrefix + id;
 
-    public double CloseSeconds => Get(RadarCloseId);
+    public double CutoffSeconds => Get(RadarId);
 
-    public double FarSeconds => Get(RadarFarId);
+    public double HydrogenLevel => Get(HydrogenId);
 
-    public FuelLevels HydrogenFuel => new(Get(HydrogenWarningId), Get(HydrogenCriticalId));
+    public double QuantumLevel => Get(QuantumId);
 
-    public FuelLevels QuantumFuel => new(Get(QuantumWarningId), Get(QuantumCriticalId));
+    public double OverSpeed => Get(OverSpeedId);
+
+    public double DriftSpeed => Get(DriftSpeedId);
+
+    /// <summary>The values the calculated attributes are based on.</summary>
+    public CalculatedSettings Calculated =>
+        new(CutoffSeconds, HydrogenLevel, QuantumLevel, OverSpeed, DriftSpeed);
 
     /// <summary>Whether the sounds of rules are played.</summary>
     public bool SoundsEnabled => Get(SoundsId) >= 0.5;

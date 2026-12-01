@@ -79,27 +79,36 @@ Example warning light: Rule 1 = ALL of `Is Landed` is `On`, `Hydrogen Fuel` is l
 
 Besides the game's attributes, rules (on all telemetry keys) can test attributes the plugin calculates, listed under `Calculated`:
 
-- `Vertical distance at close cut-off (m)` and `Vertical distance at far cut-off (m)`: the vertical speed (`Vertical Speed Indicator`) times the close / far cut-off in seconds (5 s and 10 s by default; change them with the [Setting keys](#setting-keys)), i.e. how far you would climb (positive) or drop (negative) in that time at the current vertical speed.
-- `Radar altitude at close cut-off (m)` and `Radar altitude at far cut-off (m)`: the current `Radar Altitude` plus that vertical distance, i.e. the expected height above the ground at the cut-off if you keep the current vertical speed. A value of 0 or less means a crash by then.
-
+- `Vertical distance at cut-off (m)`: the vertical speed (`Vertical Speed Indicator`) times the radar cut-off in seconds (10 s by default; change it with the [Setting keys](#setting-keys)), i.e. how far you would climb (positive) or drop (negative) in that time at the current vertical speed.
+- `Radar altitude at cut-off (m)`: the current `Radar Altitude` plus that vertical distance, i.e. the expected height above the ground at the cut-off if you keep the current vertical speed. A value of 0 or less means a crash by then.
 - `Hydrogen fuel (%)` and `Quantum fuel (%)`: the tank in percent (the game reports a fraction, 0.5 = 50%).
-- `Hydrogen fuel status` and `Quantum fuel status`: `OK`, `Warning` or `Critical`. It is Critical at or below the tank's critical level, Warning at or below its warning level (50% and 25% by default; change them with the [Setting keys](#setting-keys)), otherwise OK. Use it in a rule for a two-step fuel alarm: `Hydrogen fuel status` is `Warning` (amber) and `Hydrogen fuel status` is `Critical` (red, flash, sound).
 
-The vertical distances have no value while the ship has no vertical speed, the radar altitudes need the radar altitude as well, and the fuel attributes need the fuel value. Example crash warning: `Radar altitude at far cut-off (m)` is less than `50`, optionally together with `Vertical distance at close cut-off (m)` less than `0` (descending); use a rule on the close cut-off with a stronger alarm for the closer warning. Rules made with the former `... in 5 s` / `... in 10 s` attributes keep working: they now follow the close / far cut-off.
+The numbers above have no value while their source is not sent: the vertical distance needs the vertical speed, the radar altitude needs the radar altitude as well, and the fuel percentages need the fuel value.
+
+The **cut-offs** are switches like [flags](#flags) with three values: `On`, `Off` and `Unavailable`. `Unavailable` means the game does not send what the cut-off is calculated from (for example no speed when you are not in a ship or the ship is off), so you can test for it in a rule (`Over speed` is `Unavailable`). They always have a value, even without telemetry, and `Unavailable` does not count as telemetry for the Default look and press actions.
+
+- `Radar cut-off`: `On` while descending and the ground is reached within the RADAR cut-off seconds at the current vertical speed, otherwise `Off`. Needs the vertical speed and the radar altitude.
+- `Hydrogen fuel low` and `Quantum fuel low`: `On` when the tank is at or below its level (25% by default, H-FUEL / Q-FUEL setting), otherwise `Off`. Needs the fuel value.
+- `Over speed`: `On` when the speed is equal to or greater than the O-SPD setting (200 m/s by default), `Off` when it is less. Needs the speed.
+- `Drift`: `On` when the speed is between 0.1 m/s and the D-SPD setting (3 m/s by default), `Off` otherwise (standing still or faster). Needs the speed.
+
+Example crash warning: `Radar cut-off` is `On` (flash and sound), or `Radar altitude at cut-off (m)` is less than `50` together with `Vertical distance at cut-off (m)` less than `0` (descending). Example speed warning: `Over speed` is `On`. Rules made with the former `... in 5 s` / `... in 10 s` and `... at close / far cut-off` attributes keep working: they now all follow the single cut-off.
 
 ## Setting Keys
 
-Use the three `Setting` keys to change values while flying instead of setting them in stone. The settings, in the order `Setting Select` cycles through them:
+Use the three `Setting` keys to change values while flying instead of setting them in stone. The names are at most 6 characters to fit on a key. The settings, in the order `Setting Select` cycles through them:
 
-- **Radar close** (default 5 s) and **Radar far** (default 10 s): the radar altitude cut-offs above, 1 to 120 seconds in steps of 1 second.
-- **Hydrogen warn** and **Hydrogen crit** (defaults 50% and 25%), **Quantum warn** and **Quantum crit** (defaults 50% and 25%): the fuel warning and critical levels, 0 to 100% in steps of 5%.
-- **Sounds** (default On): switches the sounds of rules (the sound of a rule that becomes active) on or off. Press `Setting Decrease` for Off and `Setting Increase` for On. Press sounds (the click sound of a key) are not affected. A sound that would have played while Sounds is Off is skipped, not played later.
+- **RADAR** (default 10 s): the radar altitude cut-off above, 1 to 20 seconds in steps of 1 second.
+- **H-FUEL** and **Q-FUEL** (default 25% each): the hydrogen and quantum fuel level at which `Hydrogen fuel low` / `Quantum fuel low` turn `On`, 0 to 100% in steps of 5%.
+- **O-SPD** (default 200 m/s): the speed from which `Over speed` is `On`, 10 to 1000 m/s in steps of 10.
+- **D-SPD** (default 3 m/s): the upper speed of `Drift` (the lower speed is fixed at 0.1 m/s), 0.5 to 10 m/s in steps of 0.5.
+- **SOUNDS** (default ON): switches the sounds of rules (the sound of a rule that becomes active) on or off. Press `Setting Decrease` for OFF and `Setting Increase` for ON. Press sounds (the click sound of a key) are not affected. A sound that would have played while SOUNDS is OFF is skipped, not played later.
 
 1. Drag `Setting Select`, `Setting Decrease` and `Setting Increase` onto three keys.
-2. `Setting Select` shows the selected setting and its value (`Radar close` / `5 s`). **Press it** to select the next setting; after the last one it starts again at the first.
-3. `Setting Decrease` and `Setting Increase` lower / raise the selected setting by one step and show the change and the new value (`+1 s` / `6 s`). The calculated attributes use the new value immediately, on every key.
-4. The values are shared by all keys and saved in `%APPDATA%\SCStreamDeck\live-settings.json`, so they survive restarts and plugin updates. The selection starts at Radar close each time the plugin starts.
-5. Rules, images, colors, flash, sounds and **format templates** work as on `Advanced Telemetry Display`. Rules can test `Settings › ...` (for example to turn a key red at the lowest value) and `Selected setting`. Texts can use `{value}` (with unit), `{name}`, `{change}`, `{step}`, `{unit}`, `{label}` and `{value:attribute.path}`; the defaults are `{label}\n{value}` (Select) and `{change}\n{value}` (Decrease and Increase).
+2. `Setting Select` shows the selected setting and its value (`RADAR` / `10 s`). **Press it** to select the next setting; after the last one it starts again at the first.
+3. `Setting Decrease` and `Setting Increase` lower / raise the selected setting by one step and only show that change (`-1 s`, `+5%`, `OFF`, `ON`); the value is on `Setting Select`. The calculated attributes use the new value immediately, on every key.
+4. The values are shared by all keys and saved in `%APPDATA%\SCStreamDeck\live-settings.json`, so they survive restarts and plugin updates. The selection starts at RADAR each time the plugin starts.
+5. Rules, images, colors, flash, sounds and **format templates** work as on `Advanced Telemetry Display`. Rules can test `Settings › ...` (for example to turn a key red at the lowest value) and `Selected setting`. Texts can use `{value}` (with unit), `{name}`, `{change}`, `{step}`, `{unit}`, `{label}` and `{value:attribute.path}`; the defaults are `{label}\n{value}` (Select) and `{change}` (Decrease and Increase).
 
 ## Deceleration Key
 

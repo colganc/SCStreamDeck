@@ -23,13 +23,50 @@ public sealed class LiveSettingsTests : IDisposable
     private LiveSettingsService NewService() => new(() => Path.Combine(_directory, "live-settings.json"));
 
     [Fact]
-    public void Defaults_ReplaceTheFixedFiveAndTenSeconds()
+    public void Defaults_AreTenSecondsAndQuarterFuel()
     {
         LiveSettingsService service = NewService();
 
-        service.CloseSeconds.Should().Be(5);
-        service.FarSeconds.Should().Be(10);
-        service.Selected.Id.Should().Be(LiveSettingsService.RadarCloseId);
+        service.CutoffSeconds.Should().Be(10);
+        service.HydrogenLevel.Should().Be(25);
+        service.QuantumLevel.Should().Be(25);
+        service.SoundsEnabled.Should().BeTrue();
+        service.Selected.Id.Should().Be(LiveSettingsService.RadarId);
+    }
+
+    [Fact]
+    public void Names_FitOnAKey()
+    {
+        LiveSettingsService.Definitions.Select(d => d.Name).Should()
+            .Equal("RADAR", "H-FUEL", "Q-FUEL", "O-SPD", "D-SPD", "SOUNDS").And.OnlyContain(n => n.Length <= 6);
+    }
+
+    [Fact]
+    public void SpeedSettings_ChangeTheCalculatedCutOffs()
+    {
+        LiveSettingsService service = NewService();
+        service.OverSpeed.Should().Be(200);
+        service.DriftSpeed.Should().Be(3);
+
+        while (service.Selected.Id != LiveSettingsService.OverSpeedId)
+        {
+            service.SelectNext();
+        }
+
+        service.Adjust(1);
+        service.SelectNext();
+        service.Adjust(-1);
+
+        service.Calculated.Should().Be(new CalculatedSettings(10, 25, 25, 210, 2.5));
+        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Select)).Text.Should().Be("D-SPD\n2.5 m/s");
+        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Increase)).Text.Should().Be("+0.5 m/s");
+
+        for (int i = 0; i < 40; i++)
+        {
+            service.Adjust(-1);
+        }
+
+        service.DriftSpeed.Should().Be(0.5);
     }
 
     [Fact]
@@ -38,21 +75,24 @@ public sealed class LiveSettingsTests : IDisposable
         LiveSettingsService service = NewService();
 
         service.Adjust(1).Should().BeTrue();
-        service.CloseSeconds.Should().Be(6);
-        service.FarSeconds.Should().Be(10);
+        service.CutoffSeconds.Should().Be(11);
+        service.HydrogenLevel.Should().Be(25);
 
-        service.SelectNext();
-        service.Selected.Id.Should().Be(LiveSettingsService.RadarFarId);
-        service.Adjust(-1).Should().BeTrue();
-        service.FarSeconds.Should().Be(9);
-
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 200; i++)
         {
             service.Adjust(-1);
         }
 
-        service.FarSeconds.Should().Be(1);
+        service.CutoffSeconds.Should().Be(1);
         service.Adjust(-1).Should().BeFalse();
+
+        for (int i = 0; i < 200; i++)
+        {
+            service.Adjust(1);
+        }
+
+        service.CutoffSeconds.Should().Be(20);
+        service.Adjust(1).Should().BeFalse();
     }
 
     [Fact]
@@ -63,52 +103,58 @@ public sealed class LiveSettingsTests : IDisposable
         service.Changed += () => raised++;
 
         service.SelectNext();
-        service.SelectNext();
-        service.Selected.Id.Should().Be(LiveSettingsService.HydrogenWarningId);
-        raised.Should().Be(2);
+        service.Selected.Id.Should().Be(LiveSettingsService.HydrogenId);
+        raised.Should().Be(1);
 
-        for (int i = 2; i < LiveSettingsService.Definitions.Count; i++)
+        for (int i = 1; i < LiveSettingsService.Definitions.Count; i++)
         {
             service.SelectNext();
         }
 
-        service.Selected.Id.Should().Be(LiveSettingsService.RadarCloseId);
+        service.Selected.Id.Should().Be(LiveSettingsService.RadarId);
     }
 
     [Fact]
     public void FuelLevels_AreInPercentWithStepsOfFive()
     {
         LiveSettingsService service = NewService();
-
-        service.HydrogenFuel.Should().Be(new FuelLevels(50, 25));
-        service.QuantumFuel.Should().Be(new FuelLevels(50, 25));
-
         service.SelectNext();
+        service.Adjust(1);
         service.SelectNext();
         service.Adjust(-1);
 
-        service.HydrogenFuel.Should().Be(new FuelLevels(45, 25));
-        new LiveSettingEvaluator(service, LiveSettingAction.Select).Evaluate(
-            new TelemetryDisplaySettings(), null, TelemetrySchema.Bundled, DateTime.UtcNow).Text.Should().Be("Hydrogen warn\n45%");
+        service.HydrogenLevel.Should().Be(30);
+        service.QuantumLevel.Should().Be(20);
+
+        while (service.Selected.Id != LiveSettingsService.RadarId)
+        {
+            service.SelectNext();
+        }
+
+        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Select)).Text.Should().Be("RADAR\n10 s");
+        service.SelectNext();
+        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Select)).Text.Should().Be("H-FUEL\n30%");
     }
 
     [Fact]
     public void Sounds_AreAToggleThatDecreaseSwitchesOffAndIncreaseOn()
     {
         LiveSettingsService service = NewService();
-        service.SoundsEnabled.Should().BeTrue();
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < LiveSettingsService.Definitions.Count - 1; i++)
         {
             service.SelectNext();
         }
 
+        LiveSettingEvaluator select = new(service, LiveSettingAction.Select);
         LiveSettingEvaluator decrease = new(service, LiveSettingAction.Decrease);
         LiveSettingEvaluator increase = new(service, LiveSettingAction.Increase);
 
-        Evaluate(decrease).Text.Should().Be("Off\nOn");
+        Evaluate(select).Text.Should().Be("SOUNDS\nON");
+        Evaluate(decrease).Text.Should().Be("OFF");
         decrease.OnKeyPressed();
         service.SoundsEnabled.Should().BeFalse();
-        Evaluate(increase).Text.Should().Be("On\nOff");
+        Evaluate(select).Text.Should().Be("SOUNDS\nOFF");
+        Evaluate(increase).Text.Should().Be("ON");
 
         service.Adjust(-1).Should().BeFalse();
         increase.OnKeyPressed();
@@ -126,9 +172,9 @@ public sealed class LiveSettingsTests : IDisposable
 
         LiveSettingsService second = NewService();
 
-        second.CloseSeconds.Should().Be(7);
-        second.FarSeconds.Should().Be(9);
-        second.Selected.Id.Should().Be(LiveSettingsService.RadarCloseId);
+        second.CutoffSeconds.Should().Be(12);
+        second.HydrogenLevel.Should().Be(20);
+        second.Selected.Id.Should().Be(LiveSettingsService.RadarId);
     }
 
     [Fact]
@@ -137,15 +183,15 @@ public sealed class LiveSettingsTests : IDisposable
         LiveSettingsService service = NewService();
         LiveSettingEvaluator evaluator = new(service, LiveSettingAction.Select);
 
-        Evaluate(evaluator).Text.Should().Be("Radar close\n5 s");
+        Evaluate(evaluator).Text.Should().Be("RADAR\n10 s");
 
         evaluator.OnKeyPressed();
 
-        Evaluate(evaluator).Text.Should().Be("Radar far\n10 s");
+        Evaluate(evaluator).Text.Should().Be("H-FUEL\n25%");
     }
 
     [Fact]
-    public void Evaluator_DecreaseAndIncreaseChangeTheSelectedSetting()
+    public void Evaluator_DecreaseAndIncreaseChangeTheSelectedSettingAndOnlyShowTheChange()
     {
         LiveSettingsService service = NewService();
         LiveSettingEvaluator decrease = new(service, LiveSettingAction.Decrease);
@@ -155,9 +201,12 @@ public sealed class LiveSettingsTests : IDisposable
         decrease.OnKeyPressed();
         increase.OnKeyPressed();
 
-        service.CloseSeconds.Should().Be(4);
-        Evaluate(decrease).Text.Should().Be("-1 s\n4 s");
-        Evaluate(increase).Text.Should().Be("+1 s\n4 s");
+        service.CutoffSeconds.Should().Be(9);
+        Evaluate(decrease).Text.Should().Be("-1 s");
+        Evaluate(increase).Text.Should().Be("+1 s");
+
+        service.SelectNext();
+        Evaluate(increase).Text.Should().Be("+5%");
     }
 
     [Fact]
@@ -172,14 +221,13 @@ public sealed class LiveSettingsTests : IDisposable
                 new TelemetryRule
                 {
                     Text = "{name} min",
-                    Conditions = [new TelemetryCondition { FieldPath = "setting.radar_far", Op = TelemetryRule.OpLessOrEqual, Value = "1" }]
+                    Conditions = [new TelemetryCondition { FieldPath = "setting.radar", Op = TelemetryRule.OpLessOrEqual, Value = "1" }]
                 }
             ]
         };
 
         Evaluate(evaluator, display).Match.Index.Should().Be(-1);
 
-        service.SelectNext();
         for (int i = 0; i < 9; i++)
         {
             service.Adjust(-1);
@@ -187,7 +235,7 @@ public sealed class LiveSettingsTests : IDisposable
 
         TelemetryEvaluation result = Evaluate(evaluator, display);
         result.Match.Index.Should().Be(0);
-        result.Text.Should().Be("Radar far min");
+        result.Text.Should().Be("RADAR min");
     }
 
     private static TelemetryEvaluation Evaluate(LiveSettingEvaluator evaluator, TelemetryDisplaySettings? display = null) =>

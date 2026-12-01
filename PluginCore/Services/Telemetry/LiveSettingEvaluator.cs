@@ -15,10 +15,11 @@ public enum LiveSettingAction
 
 /// <summary>
 ///     Setting keys: the Selector key shows the setting that is currently selected and its value, and pressing it
-///     selects the next setting; the Decrease and Increase keys change the selected setting by one step and show
-///     the step and the new value. Rules, images, colors, flash and sounds work as on the other telemetry keys; rules
+///     selects the next setting; the Decrease and Increase keys change the selected setting by one step and only
+///     show that change (the value is on the Selector key). Rules, images, colors, flash and sounds work as on the
+///     other telemetry keys; rules
 ///     can test the selected value (<see cref="LiveSettingsService.SelectedPath" />) and every setting
-///     (<c>setting.radar_close</c>, ...). Texts can use {value}, {name}, {step}, {change}, {unit} and {label}.
+///     (<c>setting.radar</c>, ...). Texts can use {value}, {name}, {step}, {change}, {unit} and {label}.
 /// </summary>
 public sealed class LiveSettingEvaluator(LiveSettingsService settings, LiveSettingAction action)
     : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
@@ -83,7 +84,7 @@ public sealed class LiveSettingEvaluator(LiveSettingsService settings, LiveSetti
 
     public static string DefaultTemplate(LiveSettingAction action) => action switch
     {
-        LiveSettingAction.Decrease or LiveSettingAction.Increase => "{change}\n{value}",
+        LiveSettingAction.Decrease or LiveSettingAction.Increase => "{change}",
         _ => "{label}\n{value}"
     };
 

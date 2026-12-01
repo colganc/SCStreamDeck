@@ -326,9 +326,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
         TelemetryEvaluation evaluation = _evaluator.Evaluate(
             display,
-            TelemetryCalculatedAttributes.Overlay(
-                _flags.Overlay(_telemetry.Snapshot), _liveSettings.CloseSeconds, _liveSettings.FarSeconds,
-                _liveSettings.HydrogenFuel, _liveSettings.QuantumFuel),
+            TelemetryCalculatedAttributes.Overlay(_flags.Overlay(_telemetry.Snapshot), _liveSettings.Calculated),
             _schemas.Current, DateTime.UtcNow);
         TelemetryRuleMatch match = evaluation.Match;
 

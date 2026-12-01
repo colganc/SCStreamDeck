@@ -163,10 +163,12 @@
   <div class="pi-panel">
     <div class="pi-section">
       <div class="pi-telemetry-note">
-        Change values such as the radar altitude cut-offs, the fuel warning levels and the rule sounds while flying. Use three keys together:
+        Change values while flying: <b>RADAR</b> (the radar altitude cut-off), <b>H-FUEL</b> and <b>Q-FUEL</b> (the hydrogen and
+        quantum fuel level), <b>O-SPD</b> (over speed), <b>D-SPD</b> (upper speed of drifting) and <b>SOUNDS</b> (rule sounds on / off).
+        Use three keys together:
         <b>Setting Select</b> shows the selected setting and its value, and pressing it selects the next setting;
-        <b>Setting Decrease</b> and <b>Setting Increase</b> lower or raise the selected setting by one step
-        (1 second for the radar cut-offs, 5 % for the fuel levels; Decrease / Increase switch Sounds Off / On).
+        <b>Setting Decrease</b> and <b>Setting Increase</b> lower or raise the selected setting by one step and only show
+        that step (1 second for RADAR, 5 % for the fuel levels, 10 m/s for O-SPD, 0.5 m/s for D-SPD; they switch SOUNDS OFF / ON).
         The values are shared by all keys and saved.
       </div>
 
@@ -200,7 +202,7 @@
       <div id="defaultRule"></div>
       <div class="pi-telemetry-note">
         The look of the key is the Default section unless a rule matches. Rules can test the settings
-        (<b>Settings › Radar close (s)</b>, <b>Hydrogen warning (%)</b>, ...) or the selected one, for example to turn the key red at the lowest value.
+        (<b>Settings › RADAR cut-off (s)</b>, <b>H-FUEL level (%)</b>, ...) or the selected one, for example to turn the key red at the lowest value.
         Pressing the key always changes the setting; rule press actions run as well.
       </div>
     </div>

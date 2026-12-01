@@ -15,6 +15,17 @@ Notes:
 
 ---
 
+## v1.6.1.0 - Patch Release
+
+### Features / Improvements
+
+- The **Setting keys** are simpler: one cut-off per type instead of two. The settings are now **RADAR** (the radar altitude cut-off, 1 to 20 s, default 10 s), **H-FUEL** and **Q-FUEL** (the hydrogen and quantum fuel level, default 25%), the new **O-SPD** (over speed, default 200 m/s) and **D-SPD** (upper speed of drifting, default 3 m/s) and **SOUNDS** (ON / OFF), with names of at most 6 characters. `Setting Decrease` and `Setting Increase` now only show the change (`-1 s`, `+5%`, `ON`, `OFF`); the value is shown on `Setting Select`.
+- The calculated cut-offs are switches with three values like flags: **On**, **Off** and **Unavailable** (the game does not send what they need, for example no speed when not in a ship). New: `Over speed` (On at or above the O-SPD speed) and `Drift` (On between 0.1 m/s and the D-SPD speed), `Radar cut-off` (On while descending and the ground is reached within the RADAR seconds), and `Hydrogen fuel low` / `Quantum fuel low` replace the fuel status attributes. `Vertical distance at cut-off (m)` and `Radar altitude at cut-off (m)` replace the close / far pairs. Rules that still use the former `... in 5 s` / `... in 10 s` or `... at close / far cut-off` attributes keep working and follow the single cut-off.
+
+> **Note:** the values you set with the Setting keys in 1.6.0.0 are not carried over; the new settings start at their defaults. Rules on the former fuel status (`Warning` / `Critical` / `Low`) need to be changed to `Hydrogen fuel low` / `Quantum fuel low` is `On`.
+
+---
+
 ## v1.6.0.0 - Minor Release
 
 ### Features / Improvements

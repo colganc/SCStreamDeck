@@ -110,13 +110,12 @@
   // Pseudo attributes of the settings that can be changed while flying (resolved by the plugin).
   const SETTING_FIELDS = [
     {path: 'setting.selected', label: 'Selected setting', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
-    {path: 'setting.radar_close', label: 'Radar close (s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
-    {path: 'setting.radar_far', label: 'Radar far (s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
-    {path: 'setting.hydrogen_warning', label: 'Hydrogen warning (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
-    {path: 'setting.hydrogen_critical', label: 'Hydrogen critical (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
-    {path: 'setting.quantum_warning', label: 'Quantum warning (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
-    {path: 'setting.quantum_critical', label: 'Quantum critical (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
-    {path: 'setting.sounds', label: 'Sounds (1 = on, 0 = off)', group: 'Settings', kind: 'Number', isInteger: true, enumValues: null}
+    {path: 'setting.radar', label: 'RADAR cut-off (s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.hydrogen_fuel', label: 'H-FUEL level (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.quantum_fuel', label: 'Q-FUEL level (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.over_speed', label: 'O-SPD over speed (m/s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.drift_speed', label: 'D-SPD drift speed (m/s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.sounds', label: 'SOUNDS (1 = on, 0 = off)', group: 'Settings', kind: 'Number', isInteger: true, enumValues: null}
   ];
   let functionOptions = [];
   let functionsLoaded = null;
@@ -404,7 +403,7 @@
     }), section?.hint ? section.hint : TRAVEL
       ? `Use {state}, {elapsed} (min), {distance}, {label} or {value:attribute.path}; \\n starts a new line. Empty = ${textPlaceholder}.`
       : SETTING
-      ? 'Use {value} (with unit), {name}, {change} (what the key does, e.g. "+1 s"), {step}, {unit}, {label} or {value:attribute.path}; \\n starts a new line. Empty = "{label}\\n{value}" on Setting Select, "{change}\\n{value}" on Decrease and Increase.'
+      ? 'Use {value} (with unit), {name}, {change} (what the key does, e.g. "+1 s"), {step}, {unit}, {label} or {value:attribute.path}; \\n starts a new line. Empty = "{label}\\n{value}" on Setting Select, "{change}" on Decrease and Increase.'
       : UEC
       ? 'Use {value} (balance), {change} (earned/lost), {label} or {value:attribute.path}; \\n starts a new line. Empty = "{value}\\n{change}".'
       : DECEL

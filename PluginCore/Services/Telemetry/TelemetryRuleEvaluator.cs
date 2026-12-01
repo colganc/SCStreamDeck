@@ -88,11 +88,12 @@ public static class TelemetryRuleEvaluator
             }
         }
 
-        // Flags always have a value, so they say nothing about whether telemetry arrives.
+        // Flags always have a value and a cut-off that is UNAVAILABLE says the game sends nothing, so neither
+        // says whether telemetry arrives.
         bool anyData = primary.HasValue ||
                        settings.Rules.Any(r => r?.Conditions != null && r.Conditions.Any(c =>
                            c?.FieldPath != null && !c.FieldPath.StartsWith(TelemetryFlagService.PathPrefix, StringComparison.Ordinal) &&
-                           get(c.FieldPath).HasValue));
+                           get(c.FieldPath) is { } value && !TelemetryCalculatedAttributes.IsUnavailable(value)));
         return new TelemetryRuleMatch(fallback, -1, anyData);
     }
 
