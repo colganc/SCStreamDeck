@@ -239,7 +239,7 @@ public sealed class TelemetryDisplaySettings
     /// <summary>Distance key: look and press actions while the alert is shown (the ship has to brake now).</summary>
     [JsonProperty("alertRule")] public TelemetryRule AlertRule { get; set; } = new();
 
-    /// <summary>Distance key: how long the alert is shown, in seconds. Empty = 5.</summary>
+    /// <summary>Distance key: the longest time the alert is shown, in seconds. Empty = 30.</summary>
     [JsonProperty("alertSeconds")] public int? AlertSeconds { get; set; }
 
     /// <summary>Web Link key: the address to open; may contain {ship}, {class} and {manufacturer}.</summary>
@@ -252,7 +252,7 @@ public sealed class TelemetryDisplaySettings
     public TimeSpan AlertDuration =>
         TimeSpan.FromSeconds(Math.Clamp(AlertSeconds ?? DefaultAlertSeconds, MinAlertSeconds, MaxAlertSeconds));
 
-    public const int DefaultAlertSeconds = 5;
+    public const int DefaultAlertSeconds = 30;
     public const int MinAlertSeconds = 1;
     public const int MaxAlertSeconds = 600;
 }

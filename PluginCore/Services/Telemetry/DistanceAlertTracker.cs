@@ -23,8 +23,10 @@ public readonly record struct DistanceAlertReading(
 ///     braking to stop at the target distance: that is when the distance travelled plus the stopping distance
 ///     plus the distance covered in the reaction time (<see cref="ReactionSeconds" />) reaches the target (or the
 ///     target itself is reached). The state then goes from <see cref="DistanceAlertState.Running" />
-///     to <see cref="DistanceAlertState.Alert" />, and back to <see cref="DistanceAlertState.Off" /> once the alert
-///     lasted as long as asked. While running it listens to the telemetry itself, so it keeps counting when the keys
+///     to <see cref="DistanceAlertState.Alert" />, and back to <see cref="DistanceAlertState.Off" /> as soon as the
+///     speed drops below <see cref="AlertEndSpeed" /> (once it was at or above it during the alert), the target
+///     distance is reached (when the alert came before it) or the alert lasted as long as asked, whichever happens
+///     first. It listens to the telemetry itself while running or alerting, so it keeps counting when the keys
 ///     are not on the visible page. Shared by all Distance keys.
 /// </summary>
 public sealed class DistanceAlertTracker(
@@ -36,6 +38,9 @@ public sealed class DistanceAlertTracker(
     /// </summary>
     public const double ReactionSeconds = 0.5;
 
+    /// <summary>The speed in m/s below which an alert ends: the ship has slowed down enough.</summary>
+    public const double AlertEndSpeed = 100;
+
     private readonly object _gate = new();
     private readonly TelemetryService _telemetry = telemetry ?? throw new ArgumentNullException(nameof(telemetry));
     private readonly DecelerationProfileService _profiles = profiles ?? throw new ArgumentNullException(nameof(profiles));
@@ -43,6 +48,8 @@ public sealed class DistanceAlertTracker(
 
     private DistanceAlertState _state;
     private DateTime _alertUtc;
+    private bool _alertBeforeTarget;
+    private bool _wasFast;
     private double _meters;
     private double? _braking;
     private (DateTime At, double Speed)? _previous;
@@ -60,16 +67,16 @@ public sealed class DistanceAlertTracker(
     public double TargetMeters => _settings.Get(LiveSettingsService.DistanceId) * 1000;
 
     /// <summary>
-    ///     The current values. An alert that lasted <paramref name="alertDuration" /> or longer ends here, which
+    ///     The current values. An alert that lasted <paramref name="maxAlertDuration" /> or longer ends here, which
     ///     switches the state to Off.
     /// </summary>
-    public DistanceAlertReading Read(DateTime nowUtc, TimeSpan alertDuration)
+    public DistanceAlertReading Read(DateTime nowUtc, TimeSpan maxAlertDuration)
     {
         lock (_gate)
         {
-            if (_state == DistanceAlertState.Alert && nowUtc - _alertUtc >= alertDuration)
+            if (_state == DistanceAlertState.Alert && nowUtc - _alertUtc >= maxAlertDuration)
             {
-                _state = DistanceAlertState.Off;
+                EndAlertLocked();
             }
 
             return ReadLocked();
@@ -101,7 +108,7 @@ public sealed class DistanceAlertTracker(
                 _braking = null;
                 _previous = null;
                 ObserveLocked(speed, density, shipKey, nowUtc);
-                if (_state == DistanceAlertState.Running && listen)
+                if (_state != DistanceAlertState.Off && listen)
                 {
                     _subscription ??= _telemetry.Subscribe(OnTelemetryUpdated);
                 }
@@ -155,7 +162,7 @@ public sealed class DistanceAlertTracker(
 
     private void ObserveLocked(double? speed, double density, string shipKey, DateTime nowUtc)
     {
-        if (_state != DistanceAlertState.Running)
+        if (_state == DistanceAlertState.Off)
         {
             return;
         }
@@ -179,15 +186,33 @@ public sealed class DistanceAlertTracker(
         }
 
         _previous = (nowUtc, current);
-        _braking = _profiles.Estimate(shipKey, current, density)?.Units;
-
         double target = TargetMeters;
+
+        if (_state == DistanceAlertState.Alert)
+        {
+            _wasFast |= current >= AlertEndSpeed;
+            if ((_wasFast && current < AlertEndSpeed) || (_alertBeforeTarget && _meters >= target))
+            {
+                EndAlertLocked();
+            }
+
+            return;
+        }
+
+        _braking = _profiles.Estimate(shipKey, current, density)?.Units;
         if (_meters >= target || (_braking is { } braking && _meters + braking + (current * ReactionSeconds) >= target))
         {
             _state = DistanceAlertState.Alert;
             _alertUtc = nowUtc;
-            StopListeningLocked();
+            _alertBeforeTarget = _meters < target;
+            _wasFast = current >= AlertEndSpeed;
         }
+    }
+
+    private void EndAlertLocked()
+    {
+        _state = DistanceAlertState.Off;
+        StopListeningLocked();
     }
 
     private DistanceAlertReading ReadLocked() => new(_state, _meters, TargetMeters, _braking);

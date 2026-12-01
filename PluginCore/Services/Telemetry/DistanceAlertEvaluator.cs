@@ -3,8 +3,9 @@ namespace SCStreamDeck.Services.Telemetry;
 /// <summary>
 ///     Distance key: pressing it starts counting the distance travelled (like the Travel key) and the key shows the
 ///     <b>Running</b> look. When the ship has to start braking to stop at the target distance (the DIST setting of the
-///     Setting keys), taking the recorded deceleration of the ship into account, it shows the <b>Alert</b> look for the
-///     configured time and then goes back to the <b>Off</b> look, which is the default. Pressing the key while it
+///     Setting keys), taking the recorded deceleration of the ship into account, it shows the <b>Alert</b> look until
+///     the speed drops below 100 m/s, the target distance is reached or the configured maximum time has passed,
+///     and then goes back to the <b>Off</b> look, which is the default. Pressing the key while it
 ///     runs or alerts switches it off. The <b>Unavailable</b> rules replace the looks while one of them matches; an
 ///     unavailable key does nothing when pressed. Texts can use {state}, {distance} (travelled), {remaining},
 ///     {target} and {brake} (the distance the ship needs to stop now); rules can test the pseudo attributes

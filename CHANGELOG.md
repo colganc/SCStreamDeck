@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.7.3.0 - Patch Release
+
+### Features / Improvements
+
+- The **Alert** look of the `Distance` key now stays until your speed drops below 100 m/s, the target distance is reached or the maximum time has passed, whichever comes first. The **Alert (s)** field is replaced by **Max alert (s)** (default 30 s instead of 5 s); a value saved before keeps its number but now is the maximum.
+
+---
+
 ## v1.7.2.0 - Patch Release
 
 ### Features / Improvements

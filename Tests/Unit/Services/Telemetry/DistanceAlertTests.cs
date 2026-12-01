@@ -41,7 +41,7 @@ public sealed class DistanceAlertTests : IDisposable
         }
     }
 
-    // A recorded run with a constant deceleration of 10 m/s²: stopping from 100 m/s takes 500 m.
+    // A recorded run with a constant deceleration of 10 m/sÂ²: stopping from 100 m/s takes 500 m.
     private void RecordRun()
     {
         List<DecelerationSample> samples = [];
@@ -54,6 +54,7 @@ public sealed class DistanceAlertTests : IDisposable
     }
 
     private static readonly TimeSpan s_alert = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan s_long = TimeSpan.FromSeconds(60);
 
     [Fact]
     public void TheTargetIsTheDistSettingWithADefaultOfTenKilometers()
@@ -135,6 +136,58 @@ public sealed class DistanceAlertTests : IDisposable
         _tracker.Read(alertAt.AddSeconds(4.9), s_alert).State.Should().Be(DistanceAlertState.Alert);
         _tracker.Read(alertAt.AddSeconds(5), s_alert).State.Should().Be(DistanceAlertState.Off);
         _tracker.Read(alertAt.AddSeconds(6), TimeSpan.FromSeconds(60)).State.Should().Be(DistanceAlertState.Off);
+    }
+
+    [Fact]
+    public void TheAlertEndsWhenTheSpeedDropsBelowOneHundredMetersPerSecond()
+    {
+        RecordRun();
+        _tracker.Toggle(s_t0, 200, 0, Ship, false);
+        for (int second = 4; second <= 40; second += 4)
+        {
+            _tracker.Observe(200, 0, Ship, s_t0.AddSeconds(second));
+        }
+
+        // 200 m/s: the stopping distance is 2,000 m, so the alert comes at about 7,900 m (39.5 s)
+        _tracker.Read(s_t0.AddSeconds(40), s_long).State.Should().Be(DistanceAlertState.Alert);
+
+        _tracker.Observe(150, 0, Ship, s_t0.AddSeconds(41));
+        _tracker.Read(s_t0.AddSeconds(41), s_long).State.Should().Be(DistanceAlertState.Alert);
+        _tracker.Observe(90, 0, Ship, s_t0.AddSeconds(42));
+        _tracker.Read(s_t0.AddSeconds(42), s_long).State.Should().Be(DistanceAlertState.Off);
+    }
+
+    [Fact]
+    public void TheAlertEndsWhenTheTargetDistanceIsReached()
+    {
+        RecordRun();
+        _tracker.Toggle(s_t0, 200, 0, Ship, false);
+        for (int second = 4; second <= 40; second += 4)
+        {
+            _tracker.Observe(200, 0, Ship, s_t0.AddSeconds(second));
+        }
+
+        _tracker.Observe(200, 0, Ship, s_t0.AddSeconds(44)); // 8,800 m
+        _tracker.Read(s_t0.AddSeconds(44), s_long).State.Should().Be(DistanceAlertState.Alert);
+        _tracker.Observe(200, 0, Ship, s_t0.AddSeconds(49)); // 9,800 m
+        _tracker.Read(s_t0.AddSeconds(49), s_long).State.Should().Be(DistanceAlertState.Alert);
+        _tracker.Observe(200, 0, Ship, s_t0.AddSeconds(50)); // 10,000 m
+        _tracker.Read(s_t0.AddSeconds(50), s_long).State.Should().Be(DistanceAlertState.Off);
+    }
+
+    [Fact]
+    public void ASlowShipKeepsTheAlertUntilTheTimeIsUp()
+    {
+        _tracker.Toggle(s_t0, 90, 0, Ship, false);
+        for (int second = 5; second <= 115; second += 5)
+        {
+            _tracker.Observe(90, 0, Ship, s_t0.AddSeconds(second));
+        }
+
+        _tracker.Read(s_t0.AddSeconds(115), s_long).State.Should().Be(DistanceAlertState.Alert);
+        _tracker.Observe(50, 0, Ship, s_t0.AddSeconds(120));
+        _tracker.Read(s_t0.AddSeconds(120), s_long).State.Should().Be(DistanceAlertState.Alert);
+        _tracker.Read(s_t0.AddSeconds(120), TimeSpan.FromSeconds(5)).State.Should().Be(DistanceAlertState.Off);
     }
 
     [Fact]
