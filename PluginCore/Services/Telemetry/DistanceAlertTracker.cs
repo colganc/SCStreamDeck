@@ -21,7 +21,8 @@ public readonly record struct DistanceAlertReading(
 ///     Tracks the distance travelled like <see cref="TravelTracker" /> (the speed integrated over time with the
 ///     trapezoid rule) and, from the deceleration recorded for the current ship, tells when the ship has to start
 ///     braking to stop at the target distance: that is when the distance travelled plus the stopping distance
-///     reaches the target (or the target itself is reached). The state then goes from <see cref="DistanceAlertState.Running" />
+///     plus the distance covered in the reaction time (<see cref="ReactionSeconds" />) reaches the target (or the
+///     target itself is reached). The state then goes from <see cref="DistanceAlertState.Running" />
 ///     to <see cref="DistanceAlertState.Alert" />, and back to <see cref="DistanceAlertState.Off" /> once the alert
 ///     lasted as long as asked. While running it listens to the telemetry itself, so it keeps counting when the keys
 ///     are not on the visible page. Shared by all Distance keys.
@@ -29,6 +30,12 @@ public readonly record struct DistanceAlertReading(
 public sealed class DistanceAlertTracker(
     TelemetryService telemetry, DecelerationProfileService profiles, LiveSettingsService settings) : IDisposable
 {
+    /// <summary>
+    ///     Time a pilot needs to hear the alert and press the brake: the alert comes this many seconds earlier, which
+    ///     is the distance covered in that time at the current speed.
+    /// </summary>
+    public const double ReactionSeconds = 0.5;
+
     private readonly object _gate = new();
     private readonly TelemetryService _telemetry = telemetry ?? throw new ArgumentNullException(nameof(telemetry));
     private readonly DecelerationProfileService _profiles = profiles ?? throw new ArgumentNullException(nameof(profiles));
@@ -175,7 +182,7 @@ public sealed class DistanceAlertTracker(
         _braking = _profiles.Estimate(shipKey, current, density)?.Units;
 
         double target = TargetMeters;
-        if (_meters >= target || (_braking is { } braking && _meters + braking >= target))
+        if (_meters >= target || (_braking is { } braking && _meters + braking + (current * ReactionSeconds) >= target))
         {
             _state = DistanceAlertState.Alert;
             _alertUtc = nowUtc;

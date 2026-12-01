@@ -92,6 +92,24 @@ public sealed class DistanceAlertTests : IDisposable
     }
 
     [Fact]
+    public void ItAlertsHalfASecondEarlierToLeaveTimeToReact()
+    {
+        RecordRun();
+        _tracker.Toggle(s_t0, 100, 0, Ship, false);
+        for (int second = 5; second <= 90; second += 5)
+        {
+            _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(second));
+        }
+
+        // Without the reaction time the alert would come at 9,500 m (95 s); 0.5 s at 100 m/s is 50 m earlier.
+        _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(94.4));
+        _tracker.Read(s_t0.AddSeconds(94.4), s_alert).State.Should().Be(DistanceAlertState.Running);
+
+        _tracker.Observe(100, 0, Ship, s_t0.AddSeconds(94.6));
+        _tracker.Read(s_t0.AddSeconds(94.6), s_alert).State.Should().Be(DistanceAlertState.Alert);
+    }
+
+    [Fact]
     public void WithoutARecordedRunItOnlyAlertsAtTheTarget()
     {
         _tracker.Toggle(s_t0, 1_000, 0, Ship, false);

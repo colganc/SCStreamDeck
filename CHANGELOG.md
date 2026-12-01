@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.7.2.0 - Patch Release
+
+### Features / Improvements
+
+- The **Distance** key now alerts **0.5 seconds earlier** than the exact braking point, the distance you cover at your current speed in that time, so you have time to react.
+
+---
+
 ## v1.7.1.0 - Patch Release
 
 ### Features / Improvements
