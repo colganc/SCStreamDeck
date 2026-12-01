@@ -1,0 +1,91 @@
+namespace SCStreamDeck.Services.Telemetry;
+
+/// <summary>What a Setting key does when it is pressed.</summary>
+public enum LiveSettingAction
+{
+    /// <summary>Shows the selected setting; pressing selects the next one.</summary>
+    Select,
+
+    /// <summary>Lowers the selected setting by one step.</summary>
+    Decrease,
+
+    /// <summary>Raises the selected setting by one step.</summary>
+    Increase
+}
+
+/// <summary>
+///     Setting keys: the Selector key shows the setting that is currently selected and its value, and pressing it
+///     selects the next setting; the Decrease and Increase keys change the selected setting by one step and show
+///     the step and the new value. Rules, images, colors, flash and sounds work as on the other telemetry keys; rules
+///     can test the selected value (<see cref="LiveSettingsService.SelectedPath" />) and every setting
+///     (<c>setting.radar_close</c>, ...). Texts can use {value}, {name}, {step}, {change}, {unit} and {label}.
+/// </summary>
+public sealed class LiveSettingEvaluator(LiveSettingsService settings, LiveSettingAction action)
+    : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
+{
+    private LiveSettingsService Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
+
+    public void OnKeyPressed()
+    {
+        switch (action)
+        {
+            case LiveSettingAction.Select:
+                Settings.SelectNext();
+                break;
+            case LiveSettingAction.Decrease:
+                Settings.Adjust(-1);
+                break;
+            default:
+                Settings.Adjust(1);
+                break;
+        }
+    }
+
+    public TelemetryEvaluation Evaluate(
+        TelemetryDisplaySettings display, TelemetrySnapshot? snapshot, TelemetrySchema schema, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(display);
+
+        LiveSettingDefinition selected = Settings.Selected;
+        double value = Settings.Get(selected.Id);
+
+        TelemetryValue? Resolve(string path)
+        {
+            if (path == LiveSettingsService.SelectedPath)
+            {
+                return Number(value);
+            }
+
+            return path.StartsWith(LiveSettingsService.PathPrefix, StringComparison.Ordinal) &&
+                   LiveSettingsService.Find(path[LiveSettingsService.PathPrefix.Length..]) is { } other
+                ? Number(Settings.Get(other.Id))
+                : snapshot != null && snapshot.TryGetValue(path, out TelemetryValue read) ? read : null;
+        }
+
+        TelemetryRuleMatch match = TelemetryRuleEvaluator.EvaluateWithPrimary(display, Number(value), Resolve);
+
+        string valueText = selected.Format(value);
+        string stepText = LiveSettingDefinition.FormatAmount(selected.Step, selected.Unit);
+        string label = string.IsNullOrWhiteSpace(display.Label) ? selected.Name : display.Label;
+        string template = string.IsNullOrEmpty(match.Rule.Text) ? DefaultTemplate(action) : match.Rule.Text;
+
+        Dictionary<string, string> tokens = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["name"] = selected.Name, ["step"] = stepText, ["unit"] = selected.Unit,
+            ["change"] = action == LiveSettingAction.Select ? string.Empty : selected.Change(action == LiveSettingAction.Increase)
+        };
+        string text = TelemetryTextFormatter.Apply(
+            template, label, valueText,
+            path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals), tokens);
+
+        return new TelemetryEvaluation(match, text);
+    }
+
+    public static string DefaultTemplate(LiveSettingAction action) => action switch
+    {
+        LiveSettingAction.Decrease or LiveSettingAction.Increase => "{change}\n{value}",
+        _ => "{label}\n{value}"
+    };
+
+    private static TelemetryValue Number(double value) => new(TelemetryValueKind.Number, value);
+}

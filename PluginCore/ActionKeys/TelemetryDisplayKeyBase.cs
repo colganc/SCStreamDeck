@@ -31,6 +31,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private readonly ITelemetrySchemaProvider _schemas;
     private readonly TelemetryTemplateService _templates;
     private readonly TelemetryFlagService _flags;
+    private readonly LiveSettingsService _liveSettings;
     private readonly IDisposable _subscription;
 
     private TelemetryDisplaySettings _display;
@@ -56,6 +57,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _schemas = deps.Schemas;
         _templates = deps.Templates;
         _flags = deps.Flags;
+        _liveSettings = deps.LiveSettings;
         _display = ParseSettings(payload.Settings);
         _flashTimer = new Timer(_ => Refresh(false), null, Timeout.Infinite, Timeout.Infinite);
 
@@ -64,6 +66,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _schemas.Changed += OnSchemaChanged;
         _templates.Changed += OnTemplatesChanged;
         _flags.Changed += OnFlagsChanged;
+        _liveSettings.Changed += OnLiveSettingsChanged;
         _schemas.EnsureRefreshStarted();
         RequestGlobalSettings();
 
@@ -219,6 +222,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _schemas.Changed -= OnSchemaChanged;
         _templates.Changed -= OnTemplatesChanged;
         _flags.Changed -= OnFlagsChanged;
+        _liveSettings.Changed -= OnLiveSettingsChanged;
         Connection.OnPropertyInspectorDidAppear -= OnPropertyInspectorDidAppear;
         Connection.OnSendToPlugin -= OnSendToPlugin;
 
@@ -288,6 +292,9 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
     private void OnFlagsChanged() => Refresh(false);
 
+    // A cut-off or the selected setting changed: calculated attributes and the Setting keys show it right away.
+    private void OnLiveSettingsChanged() => Refresh(false);
+
     // Format templates and flags live in the plugin's global settings, shared by all telemetry keys.
     [ExcludeFromCodeCoverage]
     public override void ReceivedGlobalSettings(ReceivedGlobalSettingsPayload payload)
@@ -318,7 +325,11 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         }
 
         TelemetryEvaluation evaluation = _evaluator.Evaluate(
-            display, TelemetryCalculatedAttributes.Overlay(_flags.Overlay(_telemetry.Snapshot)), _schemas.Current, DateTime.UtcNow);
+            display,
+            TelemetryCalculatedAttributes.Overlay(
+                _flags.Overlay(_telemetry.Snapshot), _liveSettings.CloseSeconds, _liveSettings.FarSeconds,
+                _liveSettings.HydrogenFuel, _liveSettings.QuantumFuel),
+            _schemas.Current, DateTime.UtcNow);
         TelemetryRuleMatch match = evaluation.Match;
 
         TelemetryRuleAppearance appearance = _templates.Resolve(match.Rule);
@@ -335,7 +346,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             (TelemetryRuleMatch match, TelemetryRenderModel model, _, _) = EvaluateCurrent();
 
             string? sound = _transitions.OnEvaluated(match, out bool entered);
-            if (sound != null)
+            if (sound != null && _liveSettings.SoundsEnabled)
             {
                 _ = Task.Run(() => PlaySoundFile(sound));
             }

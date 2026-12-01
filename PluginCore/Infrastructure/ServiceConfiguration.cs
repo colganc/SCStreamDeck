@@ -52,6 +52,7 @@ public static class ServiceConfiguration
         services.AddSingleton<ITelemetrySchemaProvider, TelemetrySchemaProvider>();
         services.AddSingleton<TelemetryTemplateService>();
         services.AddSingleton<TelemetryFlagService>();
+        services.AddSingleton<LiveSettingsService>();
         services.AddSingleton<UecSessionTracker>();
         services.AddSingleton<TravelTracker>();
         services.AddSingleton<DecelerationProfileService>();

@@ -15,6 +15,16 @@ Notes:
 
 ---
 
+## v1.6.0.0 - Minor Release
+
+### Features / Improvements
+
+- New **Setting keys** to change values while flying: `Setting Select` shows the selected setting and its value (press it to select the next one), `Setting Decrease` and `Setting Increase` lower / raise it by one step. The settings are the **radar altitude cut-offs** `Radar close` (default 5 s) and `Radar far` (default 10 s), the **fuel warning and critical levels** for hydrogen and quantum fuel (defaults 50% and 25%, steps of 5%) and **Sounds** (On / Off) to switch the sounds of rules. They are saved and shared by all keys. Rules, images, colors, flash, sounds and format templates work as on the other telemetry keys, and rules can test the settings.
+- New calculated attributes `Hydrogen fuel (%)`, `Quantum fuel (%)`, `Hydrogen fuel status` and `Quantum fuel status` (OK / Warning / Critical, from the fuel levels above) for a two-step fuel alarm.
+- The calculated attributes use these cut-offs instead of the fixed 5 s and 10 s: they are now `Vertical distance at close cut-off (m)`, `Vertical distance at far cut-off (m)`, `Radar altitude at close cut-off (m)` and `Radar altitude at far cut-off (m)`. Rules that still use the former `... in 5 s` / `... in 10 s` attributes keep working and follow the close / far cut-off.
+
+---
+
 ## v1.5.4.0 - Patch Release
 
 ### Features / Improvements

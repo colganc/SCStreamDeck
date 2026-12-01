@@ -28,7 +28,8 @@ internal static class ActionDependencies
         ServiceLocator.GetService<TelemetryService>(),
         ServiceLocator.GetService<ITelemetrySchemaProvider>(),
         ServiceLocator.GetService<TelemetryTemplateService>(),
-        ServiceLocator.GetService<TelemetryFlagService>());
+        ServiceLocator.GetService<TelemetryFlagService>(),
+        ServiceLocator.GetService<LiveSettingsService>());
 
     public static ConfigKeyDependencies ForConfigKey() => new(
         ServiceLocator.GetService<TelemetryTemplateService>(),
@@ -47,7 +48,8 @@ internal sealed record TelemetryKeyDependencies(
     TelemetryService Telemetry,
     ITelemetrySchemaProvider Schemas,
     TelemetryTemplateService Templates,
-    TelemetryFlagService Flags);
+    TelemetryFlagService Flags,
+    LiveSettingsService LiveSettings);
 
 internal sealed record SCActionBaseDependencies(
     InitializationService InitializationService,

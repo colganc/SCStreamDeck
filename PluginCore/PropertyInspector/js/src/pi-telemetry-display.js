@@ -19,6 +19,9 @@
   // Travel page: no attribute picker; rules can test the measurement (set by Travel.html).
   const TRAVEL = globalThis.SCPI_TELEMETRY_TRAVEL === true;
 
+  // Setting pages (select / decrease / increase): no attribute picker; rules can test the settings (set by Setting.html).
+  const SETTING = globalThis.SCPI_TELEMETRY_SETTING === true;
+
   // #region State
 
   const OPS_NUMBER = [
@@ -104,6 +107,17 @@
     {path: 'travel.minutes', label: 'Elapsed (min)', group: 'Travel', kind: 'Number', isInteger: false, enumValues: null},
     {path: 'travel.meters', label: 'Distance (m)', group: 'Travel', kind: 'Number', isInteger: false, enumValues: null}
   ];
+  // Pseudo attributes of the settings that can be changed while flying (resolved by the plugin).
+  const SETTING_FIELDS = [
+    {path: 'setting.selected', label: 'Selected setting', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.radar_close', label: 'Radar close (s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.radar_far', label: 'Radar far (s)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.hydrogen_warning', label: 'Hydrogen warning (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.hydrogen_critical', label: 'Hydrogen critical (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.quantum_warning', label: 'Quantum warning (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.quantum_critical', label: 'Quantum critical (%)', group: 'Settings', kind: 'Number', isInteger: false, enumValues: null},
+    {path: 'setting.sounds', label: 'Sounds (1 = on, 0 = off)', group: 'Settings', kind: 'Number', isInteger: true, enumValues: null}
+  ];
   let functionOptions = [];
   let functionsLoaded = null;
 
@@ -172,7 +186,7 @@
     const real = Array.isArray(list) ? list : [];
     // Condition editors can test any attribute (and, on the deceleration page, the estimate itself);
     // the primary attribute of the deceleration key must be numeric.
-    baseFields = DECEL ? real.concat(DECEL_FIELDS) : UEC ? real.concat(UEC_FIELDS) : TRAVEL ? real.concat(TRAVEL_FIELDS) : real;
+    baseFields = DECEL ? real.concat(DECEL_FIELDS) : UEC ? real.concat(UEC_FIELDS) : TRAVEL ? real.concat(TRAVEL_FIELDS) : SETTING ? real.concat(SETTING_FIELDS) : real;
     rebuildFields();
     const primary = DECEL ? real.filter((f) => String(f.kind).toLowerCase() === 'number') : real;
     fieldDropdown?.setItems?.(primary.map((f) => ({
@@ -384,11 +398,13 @@
       card.appendChild(row('When', ADVANCED ? renderConditions(rule) : renderCondition(rule)));
     }
 
-    card.appendChild(row('Text', textInput(rule.text, textPlaceholder || (UEC ? '{value}\\n{change}' : '{label}\\n{value}'), (v) => {
+    card.appendChild(row('Text', textInput(rule.text, textPlaceholder || (SETTING ? 'key default' : UEC ? '{value}\\n{change}' : '{label}\\n{value}'), (v) => {
       rule.text = v;
       saveRules();
     }), section?.hint ? section.hint : TRAVEL
       ? `Use {state}, {elapsed} (min), {distance}, {label} or {value:attribute.path}; \\n starts a new line. Empty = ${textPlaceholder}.`
+      : SETTING
+      ? 'Use {value} (with unit), {name}, {change} (what the key does, e.g. "+1 s"), {step}, {unit}, {label} or {value:attribute.path}; \\n starts a new line. Empty = "{label}\\n{value}" on Setting Select, "{change}\\n{value}" on Decrease and Increase.'
       : UEC
       ? 'Use {value} (balance), {change} (earned/lost), {label} or {value:attribute.path}; \\n starts a new line. Empty = "{value}\\n{change}".'
       : DECEL

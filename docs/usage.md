@@ -79,11 +79,27 @@ Example warning light: Rule 1 = ALL of `Is Landed` is `On`, `Hydrogen Fuel` is l
 
 Besides the game's attributes, rules (on all telemetry keys) can test attributes the plugin calculates, listed under `Calculated`:
 
-- `Vertical distance in 5 s (m)`: the vertical speed (`Vertical Speed Indicator`) times 5 seconds, i.e. how far you would climb (positive) or drop (negative) in 5 seconds at the current vertical speed.
-- `Vertical distance in 10 s (m)`: the same for 10 seconds.
-- `Radar altitude in 5 s (m)` and `Radar altitude in 10 s (m)`: the current `Radar Altitude` plus that vertical distance, i.e. the expected height above the ground in 5 / 10 seconds if you keep the current vertical speed. A value of 0 or less means a crash by then.
+- `Vertical distance at close cut-off (m)` and `Vertical distance at far cut-off (m)`: the vertical speed (`Vertical Speed Indicator`) times the close / far cut-off in seconds (5 s and 10 s by default; change them with the [Setting keys](#setting-keys)), i.e. how far you would climb (positive) or drop (negative) in that time at the current vertical speed.
+- `Radar altitude at close cut-off (m)` and `Radar altitude at far cut-off (m)`: the current `Radar Altitude` plus that vertical distance, i.e. the expected height above the ground at the cut-off if you keep the current vertical speed. A value of 0 or less means a crash by then.
 
-The vertical distances have no value while the ship has no vertical speed, and the radar altitudes need the radar altitude as well. Example crash warning: `Radar altitude in 10 s (m)` is less than `50`, optionally together with `Vertical distance in 5 s (m)` less than `0` (descending); use a 5 s rule with a stronger alarm for the closer warning.
+- `Hydrogen fuel (%)` and `Quantum fuel (%)`: the tank in percent (the game reports a fraction, 0.5 = 50%).
+- `Hydrogen fuel status` and `Quantum fuel status`: `OK`, `Warning` or `Critical`. It is Critical at or below the tank's critical level, Warning at or below its warning level (50% and 25% by default; change them with the [Setting keys](#setting-keys)), otherwise OK. Use it in a rule for a two-step fuel alarm: `Hydrogen fuel status` is `Warning` (amber) and `Hydrogen fuel status` is `Critical` (red, flash, sound).
+
+The vertical distances have no value while the ship has no vertical speed, the radar altitudes need the radar altitude as well, and the fuel attributes need the fuel value. Example crash warning: `Radar altitude at far cut-off (m)` is less than `50`, optionally together with `Vertical distance at close cut-off (m)` less than `0` (descending); use a rule on the close cut-off with a stronger alarm for the closer warning. Rules made with the former `... in 5 s` / `... in 10 s` attributes keep working: they now follow the close / far cut-off.
+
+## Setting Keys
+
+Use the three `Setting` keys to change values while flying instead of setting them in stone. The settings, in the order `Setting Select` cycles through them:
+
+- **Radar close** (default 5 s) and **Radar far** (default 10 s): the radar altitude cut-offs above, 1 to 120 seconds in steps of 1 second.
+- **Hydrogen warn** and **Hydrogen crit** (defaults 50% and 25%), **Quantum warn** and **Quantum crit** (defaults 50% and 25%): the fuel warning and critical levels, 0 to 100% in steps of 5%.
+- **Sounds** (default On): switches the sounds of rules (the sound of a rule that becomes active) on or off. Press `Setting Decrease` for Off and `Setting Increase` for On. Press sounds (the click sound of a key) are not affected. A sound that would have played while Sounds is Off is skipped, not played later.
+
+1. Drag `Setting Select`, `Setting Decrease` and `Setting Increase` onto three keys.
+2. `Setting Select` shows the selected setting and its value (`Radar close` / `5 s`). **Press it** to select the next setting; after the last one it starts again at the first.
+3. `Setting Decrease` and `Setting Increase` lower / raise the selected setting by one step and show the change and the new value (`+1 s` / `6 s`). The calculated attributes use the new value immediately, on every key.
+4. The values are shared by all keys and saved in `%APPDATA%\SCStreamDeck\live-settings.json`, so they survive restarts and plugin updates. The selection starts at Radar close each time the plugin starts.
+5. Rules, images, colors, flash, sounds and **format templates** work as on `Advanced Telemetry Display`. Rules can test `Settings › ...` (for example to turn a key red at the lowest value) and `Selected setting`. Texts can use `{value}` (with unit), `{name}`, `{change}`, `{step}`, `{unit}`, `{label}` and `{value:attribute.path}`; the defaults are `{label}\n{value}` (Select) and `{change}\n{value}` (Decrease and Increase).
 
 ## Deceleration Key
 
