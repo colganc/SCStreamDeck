@@ -286,7 +286,7 @@
   // Select key of the set decides; empty = all of them).
   const SETTING_CHOICES = [
     ['radar', 'RADAR'], ['hydrogen_fuel', 'H-FUEL'], ['quantum_fuel', 'Q-FUEL'], ['over_speed', 'O-SPD'],
-    ['drift_speed', 'D-SPD'], ['decel', 'DECEL'], ['sounds', 'SOUNDS']
+    ['drift_speed', 'D-SPD'], ['distance', 'DIST'], ['decel', 'DECEL'], ['sounds', 'SOUNDS']
   ];
   const setNameInput = document.getElementById('setNameInput');
   const settingChecks = document.getElementById('settingChecks');

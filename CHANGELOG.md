@@ -15,6 +15,15 @@ Notes:
 
 ---
 
+## v1.7.1.0 - Patch Release
+
+### Features / Improvements
+
+- The `Setting Select` key of a set now has a checkbox for the **DIST** setting, so it can be included in or left out of the cycle like the others.
+- The `Setting Select` key of the **DECEL** setting shows only its name; the `CLEAR` and `REC` actions are already shown on the `Setting Decrease` and `Setting Increase` keys.
+
+---
+
 ## v1.7.0.0 - Minor Release
 
 ### Features / Improvements

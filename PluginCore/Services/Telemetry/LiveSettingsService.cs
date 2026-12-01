@@ -17,7 +17,7 @@ public sealed record LiveSettingDefinition(
     public double Clamp(double value) => double.IsFinite(value) ? Math.Clamp(value, Min, Max) : Default;
 
     public string Format(double value) =>
-        IsAction ? $"-{OffLabel}\n+{OnLabel}"
+        IsAction ? string.Empty
         : IsToggle ? (value >= 0.5 ? OnLabel : OffLabel) : FormatAmount(value, Unit);
 
     /// <summary>What pressing Decrease or Increase does, for example "-1 s", "+5%" or "ON".</summary>

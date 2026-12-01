@@ -170,6 +170,20 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Decel_ShowsOnlyItsNameOnTheSelectKeyAndTheActionOnTheOthers()
+    {
+        LiveSettingsService service = NewService();
+        while (service.Selected.Id != LiveSettingsService.DecelId)
+        {
+            service.SelectNext();
+        }
+
+        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Select)).Text.Should().Be("DECEL\n");
+        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Decrease)).Text.Should().Be("CLEAR");
+        Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Increase)).Text.Should().Be("REC");
+    }
+
+    [Fact]
     public void Sounds_AreAToggleThatDecreaseSwitchesOffAndIncreaseOn()
     {
         LiveSettingsService service = NewService();

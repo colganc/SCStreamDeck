@@ -103,7 +103,7 @@ Use the three `Setting` keys to change values while flying instead of setting th
 - **O-SPD** (default 200 m/s): the speed from which `Over speed` is `On`, 50 to 1000 m/s in steps of 50.
 - **D-SPD** (default 3 m/s): the upper speed of `Drift` (the lower speed is fixed at 0.1 m/s), 0.5 to 10 m/s in steps of 0.5.
 - **DIST** (default 10 km): the target distance of the `Distance` key, 5 to 100 km in steps of 5.
-- **DECEL**: manages the recorded `Deceleration` runs. `Setting Select` shows `-CLEAR` / `+REC`. `Setting Decrease` (**CLEAR**) removes the recorded runs of the ship you are flying, in every master mode (SCM and NAV); other ships keep theirs, and nothing happens without a ship in telemetry. `Setting Increase` (**REC**) arms a recording like pressing the `Deceleration` key (nothing happens while one is already armed or recording).
+- **DECEL**: manages the recorded `Deceleration` runs. `Setting Select` shows only the name. `Setting Decrease` (**CLEAR**) removes the recorded runs of the ship you are flying, in every master mode (SCM and NAV); other ships keep theirs, and nothing happens without a ship in telemetry. `Setting Increase` (**REC**) arms a recording like pressing the `Deceleration` key (nothing happens while one is already armed or recording).
 - **SOUNDS** (default ON): switches the sounds of rules (the sound of a rule that becomes active) on or off. Press `Setting Decrease` for OFF and `Setting Increase` for ON. Press sounds (the click sound of a key) are not affected. A sound that would have played while SOUNDS is OFF is skipped, not played later.
 
 1. Drag `Setting Select`, `Setting Decrease` and `Setting Increase` onto three keys.
