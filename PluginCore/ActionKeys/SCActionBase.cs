@@ -49,16 +49,15 @@ public abstract class SCActionBase : KeyAndEncoderBase
 
         InitializationService.KeybindingsStateChanged += OnKeybindingsStateChanged;
         Connection.OnPropertyInspectorDidAppear += OnPropertyInspectorDidAppear;
+        Connection.OnPropertyInspectorDidDisappear += OnPropertyInspectorDidDisappear;
         Connection.OnSendToPlugin += OnSendToPlugin;
 
         // Attempt migration immediately for keys created after initialization.
         // (Stream Deck may not call ReceivedSettings on startup.)
         TryMigrateFunctionSettingIfPossible();
 
-        if (CanExecuteBindings)
-        {
-            SendPropertyInspectorUpdate();
-        }
+        // No Property Inspector update here: building the full function list for every key delays rendering
+        // when a profile loads, and the Property Inspector requests it itself when it opens.
     }
 
     #endregion
@@ -118,6 +117,8 @@ public abstract class SCActionBase : KeyAndEncoderBase
 
     #region Fields and Properties
 
+    private bool _propertyInspectorOpen;
+
     private InitializationService InitializationService { get; }
     private AudioPlayerService AudioPlayerService { get; }
     protected KeybindingService KeybindingService { get; }
@@ -166,13 +167,24 @@ public abstract class SCActionBase : KeyAndEncoderBase
     ///     Called when the Property Inspector appears.
     /// </summary>
     private void OnPropertyInspectorDidAppear(object? sender,
-        SDEventReceivedEventArgs<PropertyInspectorDidAppear> e) =>
+        SDEventReceivedEventArgs<PropertyInspectorDidAppear> e)
+    {
+        Volatile.Write(ref _propertyInspectorOpen, true);
         SendPropertyInspectorUpdate();
+    }
+
+    private void OnPropertyInspectorDidDisappear(object? sender,
+        SDEventReceivedEventArgs<PropertyInspectorDidDisappear> e) =>
+        Volatile.Write(ref _propertyInspectorOpen, false);
 
     private void OnKeybindingsStateChanged()
     {
         TryMigrateFunctionSettingIfPossible();
-        SendPropertyInspectorUpdate();
+
+        if (Volatile.Read(ref _propertyInspectorOpen))
+        {
+            SendPropertyInspectorUpdate();
+        }
     }
 
     private void TryMigrateFunctionSettingIfPossible()
@@ -233,6 +245,7 @@ public abstract class SCActionBase : KeyAndEncoderBase
 
             if (piEvent == "propertyInspectorConnected")
             {
+                Volatile.Write(ref _propertyInspectorOpen, true);
                 SendPropertyInspectorUpdate();
             }
         }
@@ -252,6 +265,7 @@ public abstract class SCActionBase : KeyAndEncoderBase
     public override void Dispose()
     {
         Connection.OnPropertyInspectorDidAppear -= OnPropertyInspectorDidAppear;
+        Connection.OnPropertyInspectorDidDisappear -= OnPropertyInspectorDidDisappear;
         Connection.OnSendToPlugin -= OnSendToPlugin;
         InitializationService.KeybindingsStateChanged -= OnKeybindingsStateChanged;
         GC.SuppressFinalize(this);

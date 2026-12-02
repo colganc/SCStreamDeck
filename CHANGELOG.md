@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.7.6.0 - Patch Release
+
+### Features / Improvements
+
+- Buttons now appear much faster when Stream Deck starts and when you switch profiles. Each key used to build the full function list for the Property Inspector while loading, even with no Property Inspector open; it is now only built while the Property Inspector is open.
+
+---
+
 ## v1.7.5.0 - Patch Release
 
 ### Features / Improvements
