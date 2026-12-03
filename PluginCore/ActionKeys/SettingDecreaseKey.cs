@@ -15,4 +15,5 @@ public sealed class SettingDecreaseKey(SDConnection connection, InitialPayload p
     : TelemetryDisplayKeyBase(connection, payload,
         new LiveSettingEvaluator(
             ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Decrease,
-            ServiceLocator.GetService<DecelerationProfileService>()));
+            ServiceLocator.GetService<DecelerationProfileService>(),
+            ServiceLocator.GetService<TelemetryTemplateService>()));

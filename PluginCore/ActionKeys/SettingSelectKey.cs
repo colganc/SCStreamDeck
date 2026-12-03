@@ -16,4 +16,5 @@ public sealed class SettingSelectKey(SDConnection connection, InitialPayload pay
     : TelemetryDisplayKeyBase(connection, payload,
         new LiveSettingEvaluator(
             ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Select,
-            ServiceLocator.GetService<DecelerationProfileService>()));
+            ServiceLocator.GetService<DecelerationProfileService>(),
+            ServiceLocator.GetService<TelemetryTemplateService>()));

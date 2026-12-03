@@ -22,10 +22,13 @@ public enum LiveSettingAction
 ///     (<c>setting.radar</c>, ...). Texts can use {value}, {name}, {step}, {change}, {unit} and {label}. The DECEL
 ///     setting is an action on the recorded deceleration runs: Decrease removes those of the current ship, Increase
 ///     starts recording a run (when none is in progress). Keys with the same set name (<c>SetName</c>) work
-///     together; the Select key of a set can limit the settings the set cycles through (<c>SettingIds</c>).
+///     together; the Select key of a set can limit the settings the set cycles through (<c>SettingIds</c>). The GROUP
+///     setting is an action on the template groups: Decrease and Increase activate the previous / next group (the
+///     main templates come before the first group), and the Select key shows the name of the active group.
 /// </summary>
 public sealed class LiveSettingEvaluator(
-    LiveSettingsService settings, LiveSettingAction action, DecelerationProfileService? profiles = null)
+    LiveSettingsService settings, LiveSettingAction action, DecelerationProfileService? profiles = null,
+    TelemetryTemplateService? templates = null)
     : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
 {
     private volatile string _set = string.Empty;
@@ -43,9 +46,14 @@ public sealed class LiveSettingEvaluator(
                 break;
             default:
                 bool increase = action == LiveSettingAction.Increase;
-                if (Settings.SelectedFor(set).Id == LiveSettingsService.DecelId)
+                string selectedId = Settings.SelectedFor(set).Id;
+                if (selectedId == LiveSettingsService.DecelId)
                 {
                     PressDecel(increase);
+                }
+                else if (selectedId == LiveSettingsService.TemplateGroupId)
+                {
+                    templates?.SelectGroup(increase ? 1 : -1);
                 }
                 else
                 {
@@ -106,7 +114,12 @@ public sealed class LiveSettingEvaluator(
 
         TelemetryRuleMatch match = TelemetryRuleEvaluator.EvaluateWithPrimary(display, Number(value), Resolve);
 
-        string valueText = selected.IsAction ? RunsText(snapshot) : selected.Format(value);
+        string valueText = selected.Id switch
+        {
+            LiveSettingsService.DecelId => RunsText(snapshot),
+            LiveSettingsService.TemplateGroupId => templates?.ActiveGroupName ?? TelemetryTemplateService.DefaultGroupName,
+            _ => selected.Format(value)
+        };
         string stepText = LiveSettingDefinition.FormatAmount(selected.Step, selected.Unit);
         string label = string.IsNullOrWhiteSpace(display.Label) ? selected.Name : display.Label;
         string template = string.IsNullOrEmpty(match.Rule.Text) ? DefaultTemplate(action) : match.Rule.Text;

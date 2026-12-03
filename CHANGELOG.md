@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.8.0.0 - Minor Release
+
+### Features / Improvements
+
+- **Template groups**: on the `Config` key you can now create groups of format templates (for example one color scheme per scenario such as combat or mining, per ship or manufacturer, or a brighter and a darker set). While a group is active, every rule whose template has the same name as a template of the group uses the group's look, so existing keys change without being edited. Switch groups with the new **GROUP** setting of `Setting Select` (`Setting Decrease` / `Setting Increase` pick the previous / next group); the active group is remembered across restarts.
+
+---
+
 ## v1.7.9.0 - Patch Release
 
 ### Features / Improvements

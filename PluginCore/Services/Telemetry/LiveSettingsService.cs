@@ -58,6 +58,7 @@ public sealed class LiveSettingsService
     public const string DistanceId = "distance";
     public const string DecelId = "decel";
     public const string SoundsId = "sounds";
+    public const string TemplateGroupId = "template_group";
     public const string BackupFileName = "live-settings.json";
 
     /// <summary>Prefix of the pseudo attributes rules can test (<c>setting.radar</c>, ...).</summary>
@@ -78,7 +79,8 @@ public sealed class LiveSettingsService
         new(DriftSpeedId, "D-SPD", "m/s", TelemetryCalculatedAttributes.DefaultDriftSpeed, 0.5, 10, 0.5),
         new(DistanceId, "DIST", "km", DefaultDistanceKm, 5, 100, 5),
         new(DecelId, "DECEL", string.Empty, 0, 0, 0, 1, OffLabel: "CLEAR", OnLabel: "REC", IsAction: true),
-        new(SoundsId, "SOUNDS", string.Empty, 1, 0, 1, 1, IsToggle: true)
+        new(SoundsId, "SOUNDS", string.Empty, 1, 0, 1, 1, IsToggle: true),
+        new(TemplateGroupId, "GROUP", string.Empty, 0, 0, 0, 1, OffLabel: "PREV", OnLabel: "NEXT", IsAction: true)
     ];
 
     private readonly object _gate = new();

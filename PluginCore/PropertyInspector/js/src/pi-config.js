@@ -1,6 +1,6 @@
 //// ****************************************************************
 // * Config PI Entrypoint
-// * Flags and format templates shared by the telemetry keys (kept in the plugin's global settings)
+// * Flags, format templates and template groups shared by the telemetry keys (kept in the plugin's global settings)
 //// ****************************************************************
 
 (function () {
@@ -8,11 +8,13 @@
 
   const {el, row, textInput, selectInput, flashTargetSelect, colors} = SCPI.ui.form;
 
-  const state = {flags: [], templates: []};
-  const stateKeys = {flags: 'flags', formatTemplates: 'templates'};
+  const state = {flags: [], templates: [], groups: []};
+  const stateKeys = {flags: 'flags', formatTemplates: 'templates', templateGroups: 'groups'};
   const setters = {};
   let selectedFlagId = '';
   let selectedTemplateId = '';
+  let selectedGroupId = '';
+  let selectedGroupTemplateId = '';
 
   function newId() {
     return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -124,46 +126,49 @@
 
   // #region Format templates
 
-  function renderTemplates() {
-    const host = document.getElementById('templates');
-    if (!host) {
-      return;
+  // Edits a list of templates: used for the main templates and for the templates of a group.
+  // options: items (edited in place), selectedId() / select(id), save(), rerender(), imageId, empty (text),
+  // hint(template) (optional note shown under the name)
+  function renderTemplateEditor(host, options) {
+    const {items, save, rerender, imageId} = options;
+    if (!items.some((t) => t.id === options.selectedId())) {
+      options.select(items[0]?.id || '');
     }
+    const selected = items.find((t) => t.id === options.selectedId());
 
-    if (!state.templates.some((t) => t.id === selectedTemplateId)) {
-      selectedTemplateId = state.templates[0]?.id || '';
-    }
-    const selected = state.templates.find((t) => t.id === selectedTemplateId);
-
-    const children = [renderToolbar(state.templates, selectedTemplateId, {add: 'New template', remove: 'Delete this template'}, {
+    const children = [renderToolbar(items, options.selectedId(), {add: 'New template', remove: 'Delete this template'}, {
       select: (id) => {
-        selectedTemplateId = id;
-        renderTemplates();
+        options.select(id);
+        rerender();
       },
       add: () => {
-        const template = {id: newId(), name: `Template ${state.templates.length + 1}`};
-        state.templates.push(template);
-        selectedTemplateId = template.id;
-        saveList('formatTemplates');
-        renderTemplates();
+        const template = {id: newId(), name: `Template ${items.length + 1}`};
+        items.push(template);
+        options.select(template.id);
+        save();
+        rerender();
       },
       remove: () => {
-        state.templates = state.templates.filter((t) => t.id !== selectedTemplateId);
-        saveList('formatTemplates');
-        renderTemplates();
+        const index = items.findIndex((t) => t.id === options.selectedId());
+        if (index >= 0) {
+          items.splice(index, 1);
+        }
+        save();
+        rerender();
       }
     })];
 
     if (selected) {
-      const save = () => saveList('formatTemplates');
-
       children.push(row('Name', textInput(selected.name, 'Template name', (v) => {
         selected.name = v;
         save();
       })));
+      if (options.hint?.(selected)) {
+        children.push(el('span', {class: 'pi-rule__hint', text: options.hint(selected)}));
+      }
       children.push(row('Colors', colors(selected, save)));
       children.push(row('Image', el('div', {
-        class: 'pi-file-picker', id: 'template-image', 'data-accept': '.png,.jpg,.jpeg,.bmp,.gif',
+        class: 'pi-file-picker', id: imageId, 'data-accept': '.png,.jpg,.jpeg,.bmp,.gif',
         'data-placeholder': 'No image', 'data-select-title': 'Select image', 'data-clear-title': 'Clear image'
       })));
       children.push(row('Flash', textInput(selected.flashMs, 'off (ms)', (v) => {
@@ -174,9 +179,7 @@
       children.push(row('Flashes', flashTargetSelect(selected, save),
         'Which part blinks while flashing. Background and Everything switch to black while off.'));
     } else {
-      children.push(el('span', {
-        class: 'pi-rule__hint', text: 'No templates yet. A template bundles colors, image and flash so rules can share one look.'
-      }));
+      children.push(el('span', {class: 'pi-rule__hint', text: options.empty}));
     }
 
     host.replaceChildren(...children);
@@ -184,21 +187,138 @@
     if (selected) {
       queueMicrotask(() => {
         SCPI?.ui?.filePicker?.createFilePicker?.({
-          rootId: 'template-image',
+          rootId: imageId,
           placeholderText: 'No image',
           initialValue: selected.imagePath || '',
           onValueChanged: (path) => {
             selected.imagePath = path || null;
-            saveList('formatTemplates');
+            save();
           }
         });
       });
     }
   }
 
+  function renderTemplates() {
+    const host = document.getElementById('templates');
+    if (!host) {
+      return;
+    }
+
+    renderTemplateEditor(host, {
+      items: state.templates,
+      selectedId: () => selectedTemplateId,
+      select: (id) => {
+        selectedTemplateId = id;
+      },
+      save: () => saveList('formatTemplates'),
+      rerender: () => {
+        renderTemplates();
+        renderGroups();
+      },
+      imageId: 'template-image',
+      empty: 'No templates yet. A template bundles colors, image and flash so rules can share one look.'
+    });
+  }
+
   document.getElementById('templates')?.addEventListener('change', (event) => {
     if (event.target?.matches?.('input[type="text"]')) {
       renderTemplates();
+      renderGroups();
+    }
+  });
+
+  // #endregion
+
+  // #region Template groups
+
+  function nameKey(item) {
+    return String(item?.name || '').trim().toLowerCase();
+  }
+
+  function renderGroups() {
+    const host = document.getElementById('groups');
+    if (!host) {
+      return;
+    }
+
+    if (!state.groups.some((g) => g.id === selectedGroupId)) {
+      selectedGroupId = state.groups[0]?.id || '';
+    }
+    const selected = state.groups.find((g) => g.id === selectedGroupId);
+
+    const children = [renderToolbar(state.groups, selectedGroupId, {add: 'New group', remove: 'Delete this group'}, {
+      select: (id) => {
+        selectedGroupId = id;
+        renderGroups();
+      },
+      add: () => {
+        const group = {id: newId(), name: `Group ${state.groups.length + 1}`, templates: []};
+        state.groups.push(group);
+        selectedGroupId = group.id;
+        saveList('templateGroups');
+        renderGroups();
+      },
+      remove: () => {
+        state.groups = state.groups.filter((g) => g.id !== selectedGroupId);
+        saveList('templateGroups');
+        renderGroups();
+      }
+    })];
+
+    if (!selected) {
+      children.push(el('span', {
+        class: 'pi-rule__hint',
+        text: 'No groups yet. A group is a set of templates (for example "Combat" or "Mining") that replaces the templates with the same names while it is active.'
+      }));
+      host.replaceChildren(...children);
+      return;
+    }
+
+    selected.templates = Array.isArray(selected.templates) ? selected.templates : [];
+    const save = () => saveList('templateGroups');
+
+    children.push(row('Name', textInput(selected.name, 'Group name', (v) => {
+      selected.name = v;
+      save();
+    })));
+    children.push(row('Templates', el('button', {
+      class: 'pi-button', type: 'button', text: 'Copy main templates', onClick: () => {
+        const known = new Set(selected.templates.map(nameKey));
+        for (const template of state.templates) {
+          if (nameKey(template) && !known.has(nameKey(template))) {
+            known.add(nameKey(template));
+            selected.templates.push({...JSON.parse(JSON.stringify(template)), id: newId()});
+          }
+        }
+        save();
+        renderGroups();
+      }
+    }), 'Adds a copy of every main template whose name this group does not have yet. Edit the copies to give the group its own look.'));
+
+    const editor = el('div', {id: 'group-templates'}, []);
+    children.push(editor);
+    host.replaceChildren(...children);
+
+    renderTemplateEditor(editor, {
+      items: selected.templates,
+      selectedId: () => selectedGroupTemplateId,
+      select: (id) => {
+        selectedGroupTemplateId = id;
+      },
+      save,
+      rerender: renderGroups,
+      imageId: 'group-template-image',
+      empty: 'This group has no templates yet. Copy the main templates, or add one with the same name as a main template.',
+      hint: (template) => state.templates.some((t) => nameKey(t) === nameKey(template))
+        ? ''
+        : 'No main template has this name, so this template is not used.'
+    });
+  }
+
+  document.getElementById('groups')?.addEventListener('change', (event) => {
+    if (event.target?.matches?.('input[type="text"]')) {
+      renderGroups();
     }
   });
 
@@ -207,11 +327,16 @@
   // #region Startup
 
   useList('flags', 'flags', renderFlags);
-  useList('formatTemplates', 'templates', renderTemplates);
+  useList('formatTemplates', 'templates', () => {
+    renderTemplates();
+    renderGroups();
+  });
+  useList('templateGroups', 'groups', renderGroups);
 
   SCPI?.util?.onDocumentReady?.(() => {
     renderFlags();
     renderTemplates();
+    renderGroups();
   });
 
   // #endregion

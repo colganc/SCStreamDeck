@@ -11,6 +11,136 @@ public sealed class TelemetryTemplateServiceTests
         Id = "t1", Name = "warning", TextColor = "#FFFF00", BackgroundColor = "#AA0000", ImagePath = "warn.png", FlashMs = 500
     };
 
+    private static TelemetryTemplateGroup Group(string id, string name, params TelemetryFormatTemplate[] templates) =>
+        new() { Id = id, Name = name, Templates = [.. templates] };
+
+    private static string TempBackupPath() =>
+        Path.Combine(Path.GetTempPath(), $"templates-{Guid.NewGuid():N}", TelemetryTemplateService.BackupFileName);
+
+    [Fact]
+    public void Resolve_ActiveGroupReplacesTemplatesWithTheSameNameAndLeavesTheOthers()
+    {
+        string path = TempBackupPath();
+        try
+        {
+            TelemetryTemplateService service = new(() => path);
+            service.Update([Warning(), new TelemetryFormatTemplate { Id = "t2", Name = "calm", TextColor = "#00FF00" }]);
+            service.UpdateGroups([Group("g1", "Dark", new TelemetryFormatTemplate { Id = "x", Name = " WARNING ", TextColor = "#880000" })]);
+            TelemetryRule warning = new() { TemplateId = "t1" };
+
+            service.Resolve(warning).TextColor.Should().Be("#FFFF00", "no group is active yet");
+
+            service.SelectGroup(1).Should().BeTrue();
+
+            TelemetryRuleAppearance look = service.Resolve(warning);
+            look.TextColor.Should().Be("#880000");
+            look.BackgroundColor.Should().BeNull("the group's template replaces the main one completely");
+            service.Resolve(new TelemetryRule { TemplateId = "t2" }).TextColor.Should().Be("#00FF00");
+            service.Resolve(new TelemetryRule { TemplateId = "t1", TextColor = "#123456" }).TextColor.Should().Be("#123456");
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(path)!, true);
+        }
+    }
+
+    [Fact]
+    public void SelectGroup_CyclesThroughTheMainTemplatesAndEveryGroupAndNotifies()
+    {
+        string path = TempBackupPath();
+        try
+        {
+            TelemetryTemplateService service = new(() => path);
+            service.SelectGroup(1).Should().BeFalse("there are no groups");
+            service.UpdateGroups([Group("g1", "Combat"), Group("g2", "Mining")]);
+            int changes = 0;
+            service.Changed += () => changes++;
+
+            service.ActiveGroupName.Should().Be("Default");
+            service.SelectGroup(1);
+            service.ActiveGroupName.Should().Be("Combat");
+            service.SelectGroup(1);
+            service.ActiveGroupName.Should().Be("Mining");
+            service.SelectGroup(1);
+            service.ActiveGroupName.Should().Be("Default");
+            service.SelectGroup(-1);
+            service.ActiveGroupName.Should().Be("Mining");
+
+            changes.Should().Be(4);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(path)!, true);
+        }
+    }
+
+    [Fact]
+    public void ActiveGroup_IsKeptAcrossRestartsAndDroppedWhenTheGroupIsDeleted()
+    {
+        string path = TempBackupPath();
+        try
+        {
+            TelemetryTemplateService first = new(() => path);
+            first.UpdateGroups([Group("g1", "Combat"), Group("g2", "Mining")]);
+            first.SelectGroup(1);
+            first.SelectGroup(1);
+
+            TelemetryTemplateService restarted = new(() => path);
+            restarted.UpdateGroups([Group("g1", "Combat"), Group("g2", "Mining")]);
+            restarted.ActiveGroupName.Should().Be("Mining");
+
+            restarted.UpdateGroups([Group("g1", "Combat")]);
+            restarted.ActiveGroupName.Should().Be("Default");
+            restarted.Resolve(new TelemetryRule { TemplateId = "none" }).Should().Be(default(TelemetryRuleAppearance));
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(path)!, true);
+        }
+    }
+
+    [Fact]
+    public void ParseGroups_ReadsGroupsAndSkipsEntriesWithoutAnId()
+    {
+        JObject settings = JObject.Parse("""
+            {
+              "templateGroups": [
+                { "id": "g1", "name": "Combat", "templates": [ { "id": "a", "name": "warning", "textColor": "#FF0000" } ] },
+                { "name": "no id" },
+                { "id": "g2", "name": "Empty", "templates": null }
+              ]
+            }
+            """);
+
+        IReadOnlyList<TelemetryTemplateGroup> groups = TelemetryTemplateService.ParseGroups(settings);
+
+        groups.Select(g => g.Id).Should().Equal("g1", "g2");
+        groups[0].Templates.Should().ContainSingle().Which.TextColor.Should().Be("#FF0000");
+        groups[1].Templates.Should().BeEmpty();
+        TelemetryTemplateService.ParseGroups(null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ApplyGlobalSettings_RestoresTemplateGroupsWhenStreamDeckLostThem()
+    {
+        string path = TempBackupPath();
+        try
+        {
+            new TelemetryTemplateService(() => path).ApplyGlobalSettings(JObject.Parse(
+                """{ "templateGroups": [ { "id": "g1", "name": "Combat", "templates": [] } ] }"""));
+
+            TelemetryTemplateService reinstalled = new(() => path);
+            JObject? toWrite = reinstalled.ApplyGlobalSettings(new JObject());
+
+            TelemetryTemplateService.ParseGroups(toWrite).Select(g => g.Id).Should().Equal("g1");
+            reinstalled.Groups.Should().ContainSingle().Which.Name.Should().Be("Combat");
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(path)!, true);
+        }
+    }
+
     [Fact]
     public void Resolve_FillsInWhatTheRuleDoesNotSet()
     {

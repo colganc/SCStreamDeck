@@ -15,4 +15,5 @@ public sealed class SettingIncreaseKey(SDConnection connection, InitialPayload p
     : TelemetryDisplayKeyBase(connection, payload,
         new LiveSettingEvaluator(
             ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Increase,
-            ServiceLocator.GetService<DecelerationProfileService>()));
+            ServiceLocator.GetService<DecelerationProfileService>(),
+            ServiceLocator.GetService<TelemetryTemplateService>()));

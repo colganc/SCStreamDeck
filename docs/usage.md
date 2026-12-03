@@ -105,6 +105,7 @@ Use the three `Setting` keys to change values while flying instead of setting th
 - **DIST** (default 10 km): the target distance of the `Distance` key, 5 to 100 km in steps of 5.
 - **DECEL**: manages the recorded `Deceleration` runs. `Setting Select` shows the name and the number of runs saved for the current ship and master mode (`3 RUNS`; `0 RUNS` without a ship). `Setting Decrease` (**CLEAR**) removes the recorded runs of the ship you are flying, in every master mode (SCM and NAV); other ships keep theirs, and nothing happens without a ship in telemetry. `Setting Increase` (**REC**) arms a recording like pressing the `Deceleration` key (nothing happens while one is already armed or recording).
 - **SOUNDS** (default ON): switches the sounds of rules (the sound of a rule that becomes active) on or off. Press `Setting Decrease` for OFF and `Setting Increase` for ON. Press sounds (the click sound of a key) are not affected. A sound that would have played while SOUNDS is OFF is skipped, not played later.
+- **GROUP**: switches the active [template group](#template-groups). `Setting Select` shows the name of the active group (`Default` when none is active, meaning the main templates). `Setting Decrease` (**PREV**) and `Setting Increase` (**NEXT**) activate the previous / next group; the main templates come before the first group and after the last one. Nothing happens while no groups exist. The active group is global (shared by all keys and sets) and saved in `%APPDATA%\SCStreamDeck\telemetry-active-template-group.json`.
 
 1. Drag `Setting Select`, `Setting Decrease` and `Setting Increase` onto three keys.
 2. `Setting Select` shows the selected setting and its value (`RADAR` / `10 s`). **Press it** to select the next setting; after the last one it starts again at the first.
@@ -188,7 +189,7 @@ The key needs the game's telemetry server to be enabled; the ship comes from the
 
 ## Config Key and format templates
 
-Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has two sections: **Flags** (see [Flags](#flags)) and **Format templates**. Templates are no longer edited on the telemetry keys themselves, which only pick them.
+Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has three sections: **Flags** (see [Flags](#flags)), **Format templates** and **Template groups** (see [Template groups](#template-groups)). Templates are no longer edited on the telemetry keys themselves, which only pick them.
 
 All telemetry keys (`Telemetry Display`, `Advanced Telemetry Display`, `Deceleration`, `UEC Tracker`, `Travel`) can use a template. A template is a named look that bundles **text color, background color, image and flash interval**, for example a `warning` template with yellow text on red that flashes every 500 ms.
 
@@ -199,6 +200,19 @@ All telemetry keys (`Telemetry Display`, `Advanced Telemetry Display`, `Decelera
 Anything you set on the rule itself (its own colors, image or flash) overrides the template, so a rule can use a template and still differ in one detail. Templates are shared by all telemetry keys (they are stored in the plugin's global settings, not in the key, so they are not part of an exported profile). Deleting a template makes rules that used it fall back to their own settings. Templates you made before this version are still there; only the place to edit them moved.
 
 Stream Deck can lose the plugin's global settings when the plugin is installed again, so the plugin also keeps a copy of the templates in `%APPDATA%\SCStreamDeck\telemetry-format-templates.json` and restores it when a `Config` or telemetry key finds no templates at all. If you delete every template on purpose, the copy is emptied too and nothing is restored.
+
+## Template groups
+
+A template group is a set of templates for one purpose, for example a color scheme per scenario (combat, mining), per ship or manufacturer, or a brighter and a darker set. Switching the active group changes the look of existing keys without editing them.
+
+1. Create your **main templates** as above and use them in your rules. These are the `Default` group.
+2. On the `Config` key, in **Template groups**, click **New group** and give it a name (for example `Combat`).
+3. Click **Copy main templates** to add a copy of every main template whose name the group does not have yet, then edit the copies (colors, image, flash). You can also add a template by hand; it only has an effect when a main template has the same name.
+4. Repeat for more groups. Switch groups with the **GROUP** setting of the [Setting keys](#setting-keys).
+
+While a group is active, a rule that uses the template `warning` shows the group's template named `warning` (names are compared ignoring upper and lower case and surrounding spaces) instead. The group's template replaces the main one completely, and anything set on the rule itself still overrides it. Main templates the group has no counterpart for keep their main look, so a group can restyle only some of them. Rename a main template and its copies in the groups together so the names keep matching.
+
+Groups are stored in the plugin's global settings, so they are not part of an exported profile; like the templates, a copy is kept in `%APPDATA%\SCStreamDeck\telemetry-template-groups.json` and restored when Stream Deck loses them. If the active group is deleted the main templates are used again.
 
 ## Flags
 

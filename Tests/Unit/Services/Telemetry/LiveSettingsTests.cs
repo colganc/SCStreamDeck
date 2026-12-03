@@ -38,7 +38,7 @@ public sealed class LiveSettingsTests : IDisposable
     public void Names_FitOnAKey()
     {
         LiveSettingsService.Definitions.Select(d => d.Name).Should()
-            .Equal("RADAR", "H-FUEL", "Q-FUEL", "O-SPD", "D-SPD", "DIST", "DECEL", "SOUNDS").And.OnlyContain(n => n.Length <= 6);
+            .Equal("RADAR", "H-FUEL", "Q-FUEL", "O-SPD", "D-SPD", "DIST", "DECEL", "SOUNDS", "GROUP").And.OnlyContain(n => n.Length <= 6);
     }
 
     [Fact]
@@ -184,10 +184,37 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Group_SelectShowsTheActiveGroupAndDecreaseAndIncreaseSwitchGroups()
+    {
+        string path = Path.Combine(_directory, "templates", TelemetryTemplateService.BackupFileName);
+        LiveSettingsService service = NewService();
+        TelemetryTemplateService templates = new(() => path);
+        templates.UpdateGroups([new TelemetryTemplateGroup { Id = "g1", Name = "Combat" }, new TelemetryTemplateGroup { Id = "g2", Name = "Mining" }]);
+        while (service.Selected.Id != LiveSettingsService.TemplateGroupId)
+        {
+            service.SelectNext();
+        }
+
+        LiveSettingEvaluator select = new(service, LiveSettingAction.Select, templates: templates);
+        LiveSettingEvaluator decrease = new(service, LiveSettingAction.Decrease, templates: templates);
+        LiveSettingEvaluator increase = new(service, LiveSettingAction.Increase, templates: templates);
+
+        Evaluate(select).Text.Should().Be("GROUP\nDefault");
+        Evaluate(increase).Text.Should().Be("NEXT");
+        Evaluate(decrease).Text.Should().Be("PREV");
+
+        increase.OnKeyPressed();
+        Evaluate(select).Text.Should().Be("GROUP\nCombat");
+        decrease.OnKeyPressed();
+        decrease.OnKeyPressed();
+        Evaluate(select).Text.Should().Be("GROUP\nMining");
+    }
+
+    [Fact]
     public void Sounds_AreAToggleThatDecreaseSwitchesOffAndIncreaseOn()
     {
         LiveSettingsService service = NewService();
-        for (int i = 0; i < LiveSettingsService.Definitions.Count - 1; i++)
+        while (service.Selected.Id != LiveSettingsService.SoundsId)
         {
             service.SelectNext();
         }
