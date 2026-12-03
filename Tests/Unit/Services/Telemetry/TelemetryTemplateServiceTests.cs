@@ -130,6 +130,30 @@ public sealed class TelemetryTemplateServiceTests
     }
 
     [Fact]
+    public void ApplyGlobalSettings_DoesNotRewriteTheBackupWhileTheTemplatesAreUnchanged()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"templates-{Guid.NewGuid():N}", TelemetryTemplateService.BackupFileName);
+        try
+        {
+            TelemetryTemplateService service = new(() => path);
+            service.ApplyGlobalSettings(JObject.Parse("""{ "formatTemplates": [ { "id": "a" } ] }"""));
+            DateTime marker = new(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(path, marker);
+
+            service.ApplyGlobalSettings(JObject.Parse("""{ "formatTemplates": [ { "id": "a" } ] }"""));
+            File.GetLastWriteTimeUtc(path).Should().Be(marker);
+
+            service.ApplyGlobalSettings(JObject.Parse("""{ "formatTemplates": [ { "id": "a" }, { "id": "b" } ] }"""));
+            File.GetLastWriteTimeUtc(path).Should().NotBe(marker);
+            File.ReadAllText(path).Should().Contain("\"b\"");
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(path)!, true);
+        }
+    }
+
+    [Fact]
     public void ApplyGlobalSettings_DoesNotRestoreAfterTheUserDeletedAllTemplates()
     {
         string path = Path.Combine(Path.GetTempPath(), $"templates-{Guid.NewGuid():N}", TelemetryTemplateService.BackupFileName);

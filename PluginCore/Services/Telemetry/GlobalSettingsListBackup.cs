@@ -10,7 +10,9 @@ namespace SCStreamDeck.Services.Telemetry;
 /// </summary>
 internal sealed class GlobalSettingsListBackup(string key, string description, Func<string> backupPath)
 {
+    private readonly object _writeGate = new();
     private int _restoreAttempted;
+    private JArray? _lastWritten;
 
     /// <summary>
     ///     Hands the (possibly restored) global settings to <paramref name="apply" />. The list is copied to the backup
@@ -57,17 +59,28 @@ internal sealed class GlobalSettingsListBackup(string key, string description, F
 
     private void Write(JArray list)
     {
-        try
+        // Every key that loads asks for the global settings, so this runs many times with the same list; writing the
+        // file each time slows down loading a profile.
+        lock (_writeGate)
         {
-            string path = backupPath();
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, list.ToString(Formatting.Indented));
-            File.Move(temp, path, true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            Log.Warn($"[{nameof(GlobalSettingsListBackup)}] Cannot write the {description} backup: {ex.Message}");
+            if (_lastWritten != null && JToken.DeepEquals(_lastWritten, list))
+            {
+                return;
+            }
+
+            try
+            {
+                string path = backupPath();
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                string temp = path + ".tmp";
+                File.WriteAllText(temp, list.ToString(Formatting.Indented));
+                File.Move(temp, path, true);
+                _lastWritten = (JArray)list.DeepClone();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                Log.Warn($"[{nameof(GlobalSettingsListBackup)}] Cannot write the {description} backup: {ex.Message}");
+            }
         }
     }
 }

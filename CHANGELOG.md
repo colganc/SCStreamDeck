@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.7.7.0 - Patch Release
+
+### Features / Improvements
+
+- Switching to a profile with many telemetry keys is faster. Every key used to rewrite the backup copy of the format templates and flags when it loaded, even when nothing had changed; the copy is now only written when the lists change.
+
+---
+
 ## v1.7.6.0 - Patch Release
 
 ### Features / Improvements
