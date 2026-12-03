@@ -9,6 +9,7 @@ using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
 using SCStreamDeck.Services.Telemetry;
+using SCStreamDeck.Services.VJoy;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -32,6 +33,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private readonly TelemetryTemplateService _templates;
     private readonly TelemetryFlagService _flags;
     private readonly LiveSettingsService _liveSettings;
+    private readonly VJoyService _vjoy;
     private readonly IDisposable _subscription;
 
     private TelemetryDisplaySettings _display;
@@ -41,6 +43,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private bool _dirty;
     private bool _disposed;
     private string? _pressedFunction;
+    private VJoyAction? _pressedVJoy;
     private TelemetryRule? _flashRule;
     private int _flashMs;
     private DateTime _flashStartUtc;
@@ -58,6 +61,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _templates = deps.Templates;
         _flags = deps.Flags;
         _liveSettings = deps.LiveSettings;
+        _vjoy = deps.VJoy;
         _display = ParseSettings(payload.Settings);
         _flashTimer = new Timer(_ => Refresh(false), null, Timeout.Infinite, Timeout.Infinite);
 
@@ -123,8 +127,8 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             IReadOnlyList<TelemetryPressAction> actions = (pressRule ?? match.Rule).GetPressActions();
             if (!match.HasData)
             {
-                // Without telemetry only flags can change; Star Citizen actions need the game.
-                actions = actions.Where(a => a.IsFlagAction).ToList();
+                // Without telemetry only flags and vJoy can change; Star Citizen actions need the game.
+                actions = actions.Where(a => a.IsLocalAction).ToList();
             }
 
             if (actions.Count == 0)
@@ -137,11 +141,19 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                 PlayClickSoundIfConfigured();
             }
 
-            if (actions is [{ DelayMs: null or <= 0, IsFlagAction: false } single])
+            if (actions is [{ DelayMs: null or <= 0, IsLocalAction: false } single])
             {
                 // One immediate action behaves like Adaptive Key: key down now, key up when released (holds work).
                 Interlocked.Exchange(ref _pressedFunction, single.Function);
                 await ExecuteAsync(single.Function!, true).ConfigureAwait(false);
+                return;
+            }
+
+            if (actions is [{ DelayMs: null or <= 0, IsVJoyAction: true, VJoy.IsHold: true } hold])
+            {
+                // A vJoy hold button stays pressed as long as the key is held.
+                Interlocked.Exchange(ref _pressedVJoy, hold.VJoy);
+                _vjoy.SetButton(hold.VJoy!, true);
                 return;
             }
 
@@ -162,6 +174,11 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             if (!string.IsNullOrWhiteSpace(function))
             {
                 await ExecuteAsync(function, false).ConfigureAwait(false);
+            }
+
+            if (Interlocked.Exchange(ref _pressedVJoy, null) is { } vjoy)
+            {
+                _vjoy.SetButton(vjoy, false);
             }
         }
         catch (Exception ex)
@@ -195,6 +212,12 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                     continue;
                 }
 
+                if (action.IsVJoyAction)
+                {
+                    await _vjoy.RunAsync(action.VJoy!, token).ConfigureAwait(false);
+                    continue;
+                }
+
                 // Each step is a short tap so activation modes that need a release (tap, release-triggered) fire.
                 await ExecuteAsync(action.Function!, true).ConfigureAwait(false);
                 await Task.Delay(s_tapDuration, token).ConfigureAwait(false);
@@ -218,6 +241,11 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     public override void Dispose()
     {
         _lifetime.Cancel();
+        if (Interlocked.Exchange(ref _pressedVJoy, null) is { } heldVJoy)
+        {
+            _vjoy.SetButton(heldVJoy, false);
+        }
+
         _subscription.Dispose();
         _schemas.Changed -= OnSchemaChanged;
         _templates.Changed -= OnTemplatesChanged;

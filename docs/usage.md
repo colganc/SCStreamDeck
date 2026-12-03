@@ -68,12 +68,23 @@ It has the same text, image, color, flash, sound and press-action options as `Te
 3. Add a Rule and build its **When** part: choose `All of these (AND)` or `Any of these (OR)`, then add conditions. Each condition has its own attribute, operator and value (for example `Is Landed` is `On`, `Hydrogen Fuel` is less than `20`).
 4. In a rule's Text you can print any attribute with `{value:attribute.path}`, for example `REFUEL\n{value:vehicle.state.flight.instruments.hydrogen_fuel}`.
 5. Rules are checked in order and the first one that matches wins. A condition on an attribute that has no data (for example ship values while you are on foot) is false, so such a rule does not match. The Default section applies when no rule matches.
-6. Each rule (and the Default section) has a **Press** list: add one or more actions, optionally with a delay in ms before each one. When you press the key, the actions of the rule that is active at that moment run in order. A single action without a delay behaves like `Adaptive Key` (it is held while you hold the key); with several actions or a delay, each step is a short tap. Pressing again while a sequence is still running is ignored. An action can also switch a [flag](#flags) instead of running a Star Citizen action.
+6. Each rule (and the Default section) has a **Press** list: add one or more actions, optionally with a delay in ms before each one. When you press the key, the actions of the rule that is active at that moment run in order. A single action without a delay behaves like `Adaptive Key` (it is held while you hold the key); with several actions or a delay, each step is a short tap. Pressing again while a sequence is still running is ignored. An action can also switch a [flag](#flags) or change a [vJoy device](#vjoy-actions) instead of running a Star Citizen action.
 7. A rule can also switch [flags](#flags) when it becomes active (**Sets flags**), and its conditions can test them.
 
 Example toggle on one key: Rule 1 = `Gear` is `Deployed` shows "Gear DOWN" and presses the landing gear action; the Default section shows "Gear UP" and presses the same action, so the key always shows and does the right thing.
 
 Example warning light: Rule 1 = ALL of `Is Landed` is `On`, `Hydrogen Fuel` is less than `20`; set a red image, Flash `1000` and a sound.
+
+### vJoy actions
+
+A press action can drive a [vJoy](https://github.com/BrunnerInnovation/vJoy) virtual joystick, for example to move a throttle axis to a preset or to press a button that is bound in Star Citizen. Install vJoy (the Brunner Innovation 2.2.2.0 build for Windows 10/11) and enable the device, axes and buttons you need with `vJoyConf` first; the plugin only sets values and cannot create or configure devices.
+
+In the **Press** list of a rule, change the action type from `Star Citizen action` to `vJoy`, pick the device (1-16) and then either:
+
+- **Axis** (`X`, `Y`, `Z`, `Rx`, `Ry`, `Rz`, `Slider`, `Dial`): `Set to` a position in percent (0 = minimum, 100 = maximum), or `Increase by` / `Decrease by` a step in percent. vJoy cannot report an axis position, so the plugin remembers what it set; an axis that was not set yet starts at 50% when nudged.
+- **Button** (1-128): `Pulse` (short press), `Hold while pressed` (only held when it is the single action without delay, otherwise a short press), `Toggle`, `Set on` or `Set off`.
+
+vJoy actions can be mixed with other actions and delays in one list and work without telemetry. The device is taken over when first used and stays with the plugin until Stream Deck stops it; in Star Citizen, bind the vJoy device in the controls menu. If the driver is missing or the device, axis or button is not enabled, nothing happens and the reason is written to the plugin log.
 
 ### Calculated attributes
 

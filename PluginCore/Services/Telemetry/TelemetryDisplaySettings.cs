@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using SCStreamDeck.Services.VJoy;
 
 namespace SCStreamDeck.Services.Telemetry;
 
@@ -21,6 +22,14 @@ public sealed class TelemetryPressAction
     [JsonProperty("flagMode")] public string? FlagMode { get; set; }
 
     [JsonIgnore] public bool IsFlagAction => !string.IsNullOrWhiteSpace(Flag);
+
+    /// <summary>A vJoy virtual joystick change to make instead of running a Star Citizen action.</summary>
+    [JsonProperty("vjoy")] public VJoyAction? VJoy { get; set; }
+
+    [JsonIgnore] public bool IsVJoyAction => VJoy is { IsValid: true };
+
+    /// <summary>Whether the action needs neither the game nor telemetry (flags and vJoy).</summary>
+    [JsonIgnore] public bool IsLocalAction => IsFlagAction || IsVJoyAction;
 
     /// <summary>Wait this many milliseconds before running this action.</summary>
     [JsonProperty("delayMs")] public int? DelayMs { get; set; }
@@ -104,7 +113,7 @@ public sealed class TelemetryRule
     public IReadOnlyList<TelemetryPressAction> GetPressActions()
     {
         List<TelemetryPressAction> configured = (Actions ?? [])
-            .Where(a => a != null && (a.IsFlagAction || !string.IsNullOrWhiteSpace(a.Function)))
+            .Where(a => a != null && (a.IsLocalAction || !string.IsNullOrWhiteSpace(a.Function)))
             .ToList();
 
         if (configured.Count > 0)

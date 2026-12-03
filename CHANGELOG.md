@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.9.0.0 - Minor Release
+
+### Features / Improvements
+
+- **vJoy actions**: the **Press** list of the telemetry keys gets a third action type, `vJoy`, next to `Star Citizen action` and `Flag`. It sets or nudges an axis of a [vJoy](https://github.com/BrunnerInnovation/vJoy) virtual joystick, or pulses, holds, toggles or sets a button. Requires the vJoy driver (Brunner Innovation build); see the usage guide.
+
+---
+
 ## v1.8.0.0 - Minor Release
 
 ### Features / Improvements

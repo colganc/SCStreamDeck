@@ -42,6 +42,11 @@
     ['eq', 'is'],
     ['neq', 'is not']
   ];
+  const VJOY_AXES = [['x', 'X'], ['y', 'Y'], ['z', 'Z'], ['rx', 'Rx'], ['ry', 'Ry'], ['rz', 'Rz'], ['slider', 'Slider'], ['dial', 'Dial']];
+  const VJOY_AXIS_MODES = [['set', 'Set to'], ['increase', 'Increase by'], ['decrease', 'Decrease by']];
+  const VJOY_BUTTON_MODES = [
+    ['pulse', 'Pulse (short press)'], ['hold', 'Hold while pressed'], ['toggle', 'Toggle'], ['on', 'Set on'], ['off', 'Set off']
+  ];
 
   const state = {
     fieldPath: '',
@@ -787,16 +792,21 @@
 
       line.appendChild(header);
       const isFlag = action.flag !== undefined && action.flag !== null;
-      line.appendChild(selectInput([['function', 'Star Citizen action'], ['flag', 'Flag']], isFlag ? 'flag' : 'function', (kind) => {
+      const isVJoy = !!action.vjoy;
+      const currentKind = isVJoy ? 'vjoy' : isFlag ? 'flag' : 'function';
+      line.appendChild(selectInput([['function', 'Star Citizen action'], ['flag', 'Flag'], ['vjoy', 'vJoy']], currentKind, (kind) => {
         action.function = null;
         action.flag = kind === 'flag' ? '' : null;
         action.flagMode = kind === 'flag' ? 'toggle' : null;
+        action.vjoy = kind === 'vjoy' ? defaultVJoy() : null;
         saveRules();
         renderRules();
       }));
-      line.appendChild(isFlag
-        ? renderFlagAction(action)
-        : renderFunctionPicker(action, `${idPrefix}-action-${index}`, () => saveRules(), false));
+      line.appendChild(isVJoy
+        ? renderVJoyAction(action.vjoy)
+        : isFlag
+          ? renderFlagAction(action)
+          : renderFunctionPicker(action, `${idPrefix}-action-${index}`, () => saveRules(), false));
       wrap.appendChild(line);
     });
 
@@ -811,8 +821,70 @@
 
     wrap.appendChild(el('span', {
       class: 'pi-rule__hint',
-      text: 'Actions run in order when the key is pressed (a single action without delay can be held). Flag actions also work without telemetry.'
+      text: 'Actions run in order when the key is pressed (a single action without delay can be held). Flag and vJoy actions also work without telemetry.'
     }));
+
+    return wrap;
+  }
+
+  function defaultVJoy() {
+    return {device: 1, target: 'axis', axis: 'x', button: null, mode: 'set', value: 50};
+  }
+
+  // An action that changes a vJoy virtual joystick (needs the vJoy driver; configure the device with vJoyConf first).
+  function renderVJoyAction(vjoy) {
+    const isButton = vjoy.target === 'button';
+    const wrap = el('div', {class: 'pi-rule__actions-list'});
+
+    wrap.appendChild(el('div', {class: 'pi-rule__condition-row'}, [
+      selectInput(Array.from({length: 16}, (_, i) => [String(i + 1), `vJoy device ${i + 1}`]), String(vjoy.device || 1), (v) => {
+        vjoy.device = parseInt(v, 10);
+        saveRules();
+      }),
+      selectInput([['axis', 'Axis'], ['button', 'Button']], isButton ? 'button' : 'axis', (target) => {
+        vjoy.target = target;
+        vjoy.mode = target === 'button' ? 'pulse' : 'set';
+        vjoy.value = target === 'button' ? null : 50;
+        vjoy.axis = vjoy.axis || 'x';
+        vjoy.button = vjoy.button || 1;
+        saveRules();
+        renderRules();
+      })
+    ]));
+
+    if (isButton) {
+      wrap.appendChild(el('div', {class: 'pi-rule__condition-row'}, [
+        textInput(vjoy.button, 'button (1-128)', (v) => {
+          const parsed = parseInt(v, 10);
+          vjoy.button = Number.isFinite(parsed) && parsed >= 1 && parsed <= 128 ? parsed : null;
+          saveRules();
+        }, 'number'),
+        selectInput(VJOY_BUTTON_MODES, vjoy.mode || 'pulse', (mode) => {
+          vjoy.mode = mode;
+          saveRules();
+        })
+      ]));
+      return wrap;
+    }
+
+    const mode = vjoy.mode || 'set';
+    wrap.appendChild(el('div', {class: 'pi-rule__condition-row'}, [
+      selectInput(VJOY_AXES, vjoy.axis || 'x', (axis) => {
+        vjoy.axis = axis;
+        saveRules();
+      }),
+      selectInput(VJOY_AXIS_MODES, mode, (next) => {
+        vjoy.mode = next;
+        vjoy.value = next === 'set' ? 50 : 10;
+        saveRules();
+        renderRules();
+      }),
+      textInput(vjoy.value, mode === 'set' ? 'position %' : 'step %', (v) => {
+        const parsed = parseFloat(v);
+        vjoy.value = Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : null;
+        saveRules();
+      }, 'number')
+    ]));
 
     return wrap;
   }

@@ -7,6 +7,7 @@ using SCStreamDeck.Services.Installation;
 using SCStreamDeck.Services.Keybinding;
 using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
+using SCStreamDeck.Services.VJoy;
 using WindowsInput;
 
 namespace SCStreamDeck.Infrastructure;
@@ -53,6 +54,7 @@ public static class ServiceConfiguration
         services.AddSingleton<TelemetryTemplateService>();
         services.AddSingleton<TelemetryFlagService>();
         services.AddSingleton<LiveSettingsService>();
+        services.AddSingleton<VJoyService>();
         services.AddSingleton<UecSessionTracker>();
         services.AddSingleton<TravelTracker>();
         services.AddSingleton<DecelerationProfileService>();

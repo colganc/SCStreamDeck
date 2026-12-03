@@ -1,0 +1,179 @@
+using FluentAssertions;
+using Newtonsoft.Json;
+using SCStreamDeck.Services.Telemetry;
+using SCStreamDeck.Services.VJoy;
+
+namespace Tests.Unit.Services.VJoy;
+
+public sealed class VJoyServiceTests
+{
+    private const int AxisX = 0x30;
+
+    private sealed class FakeDriver : IVJoyDriver
+    {
+        public bool IsAvailable { get; set; } = true;
+        public bool CanAcquire { get; set; } = true;
+        public int Buttons { get; set; } = 32;
+        public int AxisMin { get; set; }
+        public int AxisMax { get; set; } = 32767;
+        public HashSet<int> Axes { get; } = [AxisX, 0x31];
+        public List<int> Acquired { get; } = [];
+        public Dictionary<int, int> AxisValues { get; } = [];
+        public List<(int Button, bool Pressed)> ButtonWrites { get; } = [];
+
+        public bool Acquire(int device)
+        {
+            if (!CanAcquire)
+            {
+                return false;
+            }
+
+            Acquired.Add(device);
+            return true;
+        }
+
+        public void Relinquish(int device) => Acquired.Remove(device);
+
+        public bool TryGetAxisRange(int device, int axis, out int min, out int max)
+        {
+            min = AxisMin;
+            max = AxisMax;
+            return Axes.Contains(axis);
+        }
+
+        public bool SetAxis(int device, int axis, int value)
+        {
+            AxisValues[axis] = value;
+            return true;
+        }
+
+        public int GetButtonCount(int device) => Buttons;
+
+        public bool SetButton(int device, int button, bool pressed)
+        {
+            ButtonWrites.Add((button, pressed));
+            return true;
+        }
+    }
+
+    private static VJoyAction Axis(string mode, double? value, string axis = "x") =>
+        new() { Target = "axis", Axis = axis, Mode = mode, Value = value };
+
+    private static VJoyAction Button(string mode, int button = 3) =>
+        new() { Target = "button", Button = button, Mode = mode };
+
+    [Fact]
+    public void Apply_SetsAxisAsPercentOfTheDeviceRange()
+    {
+        FakeDriver driver = new() { AxisMin = 1, AxisMax = 32769 };
+        VJoyService service = new(driver);
+
+        service.Apply(Axis("set", 100)).Should().BeTrue();
+        driver.AxisValues[AxisX].Should().Be(32769);
+
+        service.Apply(Axis("set", 0)).Should().BeTrue();
+        driver.AxisValues[AxisX].Should().Be(1);
+    }
+
+    [Fact]
+    public void Apply_NudgesFromTheLastValueStartingAtCenterAndClamps()
+    {
+        FakeDriver driver = new() { AxisMax = 1000 };
+        VJoyService service = new(driver);
+
+        service.Apply(Axis("increase", 10));
+        driver.AxisValues[AxisX].Should().Be(600, "an axis that was never set starts at the center");
+
+        service.Apply(Axis("decrease", 30));
+        driver.AxisValues[AxisX].Should().Be(300);
+
+        service.Apply(Axis("increase", 100));
+        driver.AxisValues[AxisX].Should().Be(1000);
+    }
+
+    [Fact]
+    public void Apply_ToggleAndSetButtons()
+    {
+        FakeDriver driver = new();
+        VJoyService service = new(driver);
+
+        service.Apply(Button("toggle"));
+        service.Apply(Button("toggle"));
+        service.Apply(Button("on"));
+        service.Apply(Button("off"));
+
+        driver.ButtonWrites.Select(w => w.Pressed).Should().Equal(true, false, true, false);
+    }
+
+    [Fact]
+    public async Task RunAsync_PulseAndHoldPressThenRelease()
+    {
+        FakeDriver driver = new();
+        VJoyService service = new(driver);
+
+        (await service.RunAsync(Button("pulse"))).Should().BeTrue();
+        (await service.RunAsync(Button("hold", 4))).Should().BeTrue();
+
+        driver.ButtonWrites.Should().Equal((3, true), (3, false), (4, true), (4, false));
+    }
+
+    [Fact]
+    public void Apply_FailsWithoutChangingAnythingWhenTheDeviceCannotBeUsed()
+    {
+        FakeDriver missingAxis = new();
+        missingAxis.Axes.Clear();
+        new VJoyService(missingAxis).Apply(Axis("set", 50)).Should().BeFalse("the device has no such axis");
+
+        FakeDriver fewButtons = new() { Buttons = 2 };
+        new VJoyService(fewButtons).Apply(Button("on")).Should().BeFalse();
+        fewButtons.ButtonWrites.Should().BeEmpty();
+
+        new VJoyService(new FakeDriver { IsAvailable = false }).Apply(Axis("set", 50)).Should().BeFalse();
+        new VJoyService(new FakeDriver { CanAcquire = false }).Apply(Axis("set", 50)).Should().BeFalse();
+        new VJoyService(new FakeDriver()).Apply(new VJoyAction { Target = "axis", Axis = "nope" }).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Dispose_RelinquishesAcquiredDevices()
+    {
+        FakeDriver driver = new();
+        VJoyService service = new(driver);
+        service.Apply(Axis("set", 50));
+        driver.Acquired.Should().Equal(1);
+
+        service.Dispose();
+
+        driver.Acquired.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void VJoyAction_ValidityAndDefaults()
+    {
+        new VJoyAction { Axis = "RZ" }.IsValid.Should().BeTrue("axis is the default target and names are case-insensitive");
+        new VJoyAction { Axis = "RZ" }.EffectiveMode.Should().Be("set");
+        new VJoyAction { Target = "button", Button = 1 }.EffectiveMode.Should().Be("pulse");
+        new VJoyAction { Target = "button", Button = 1, Mode = "increase" }.EffectiveMode.Should().Be("pulse");
+        new VJoyAction { Target = "button", Button = 129 }.IsValid.Should().BeFalse();
+        new VJoyAction { Target = "button" }.IsValid.Should().BeFalse();
+        new VJoyAction { Axis = "x", Device = 17 }.IsValid.Should().BeFalse();
+        new VJoyAction { Axis = "w" }.IsValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public void GetPressActions_KeepsValidVJoyActionsOnly()
+    {
+        TelemetryRule rule = JsonConvert.DeserializeObject<TelemetryRule>(
+            """
+            {"actions": [
+              {"vjoy": {"device": 2, "target": "axis", "axis": "y", "mode": "increase", "value": 5}},
+              {"vjoy": {"target": "button"}},
+              {"function": "v_toggle_lights"}
+            ]}
+            """)!;
+
+        IReadOnlyList<TelemetryPressAction> actions = rule.GetPressActions();
+
+        actions.Select(a => a.IsVJoyAction).Should().Equal(true, false);
+        actions[0].VJoy!.EffectiveDevice.Should().Be(2);
+    }
+}

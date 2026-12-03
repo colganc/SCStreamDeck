@@ -3,6 +3,7 @@ using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Keybinding;
 using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
+using SCStreamDeck.Services.VJoy;
 
 namespace SCStreamDeck.Infrastructure;
 
@@ -29,7 +30,8 @@ internal static class ActionDependencies
         ServiceLocator.GetService<ITelemetrySchemaProvider>(),
         ServiceLocator.GetService<TelemetryTemplateService>(),
         ServiceLocator.GetService<TelemetryFlagService>(),
-        ServiceLocator.GetService<LiveSettingsService>());
+        ServiceLocator.GetService<LiveSettingsService>(),
+        ServiceLocator.GetService<VJoyService>());
 
     public static ConfigKeyDependencies ForConfigKey() => new(
         ServiceLocator.GetService<TelemetryTemplateService>(),
@@ -49,7 +51,8 @@ internal sealed record TelemetryKeyDependencies(
     ITelemetrySchemaProvider Schemas,
     TelemetryTemplateService Templates,
     TelemetryFlagService Flags,
-    LiveSettingsService LiveSettings);
+    LiveSettingsService LiveSettings,
+    VJoyService VJoy);
 
 internal sealed record SCActionBaseDependencies(
     InitializationService InitializationService,
