@@ -15,6 +15,15 @@ Notes:
 
 ---
 
+## v1.7.9.0 - Patch Release
+
+### Features / Improvements
+
+- Switching profiles is quicker: the connection to Star Citizen's telemetry stays open for 10 seconds after the last telemetry key goes away, so keys of the next profile show the current values right away instead of waiting for a reconnect.
+- Telemetry keys no longer each ask Stream Deck for the shared format templates and flags when they load; only the first ones after the plugin starts do.
+
+---
+
 ## v1.7.8.0 - Patch Release
 
 ### Features / Improvements

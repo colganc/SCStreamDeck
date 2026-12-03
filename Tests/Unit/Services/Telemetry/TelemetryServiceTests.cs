@@ -110,11 +110,46 @@ public sealed class TelemetryServiceTests
     public async Task Subscribe_StreamsFramesAndStopsWhenLastSubscriberLeaves()
     {
         ScriptedSource source = new((_, token) => Frames([s_actor], true, token));
-        using TelemetryService service = new(source);
+        using TelemetryService service = new(source) { StopGrace = TimeSpan.Zero };
 
         IDisposable subscription = service.Subscribe(() => { });
         (await WaitUntilAsync(() => service.State == TelemetryConnectionState.Streaming)).Should().BeTrue();
         service.Snapshot!.HasPart("actor").Should().BeTrue();
+
+        subscription.Dispose();
+        (await WaitUntilAsync(() => service.State == TelemetryConnectionState.Disconnected)).Should().BeTrue();
+        service.Snapshot.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ResubscribingWithinTheGrace_KeepsTheStreamAndItsData()
+    {
+        ScriptedSource source = new((_, token) => Frames([s_actor], true, token));
+        using TelemetryService service = new(source) { StopGrace = TimeSpan.FromMilliseconds(300) };
+
+        IDisposable first = service.Subscribe(() => { });
+        (await WaitUntilAsync(() => service.State == TelemetryConnectionState.Streaming)).Should().BeTrue();
+
+        // Switching profiles: the old keys leave, the new ones arrive shortly after.
+        first.Dispose();
+        await Task.Delay(50);
+        service.Snapshot.Should().NotBeNull();
+        using IDisposable second = service.Subscribe(() => { });
+
+        await Task.Delay(500);
+        service.State.Should().Be(TelemetryConnectionState.Streaming);
+        service.Snapshot!.HasPart("actor").Should().BeTrue();
+        source.Attempts.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task StreamStopsOnceTheGraceHasElapsedWithoutSubscribers()
+    {
+        ScriptedSource source = new((_, token) => Frames([s_actor], true, token));
+        using TelemetryService service = new(source) { StopGrace = TimeSpan.FromMilliseconds(100) };
+
+        IDisposable subscription = service.Subscribe(() => { });
+        (await WaitUntilAsync(() => service.State == TelemetryConnectionState.Streaming)).Should().BeTrue();
 
         subscription.Dispose();
         (await WaitUntilAsync(() => service.State == TelemetryConnectionState.Disconnected)).Should().BeTrue();

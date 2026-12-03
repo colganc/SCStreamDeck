@@ -268,6 +268,13 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
     private void RequestGlobalSettings()
     {
+        // Templates and flags are shared by all keys and stay loaded while the plugin runs (later changes arrive in
+        // ReceivedGlobalSettings), so only the first keys of a run need to ask for them.
+        if (_templates.GlobalSettingsLoaded && _flags.GlobalSettingsLoaded)
+        {
+            return;
+        }
+
         try
         {
             // The answer arrives in ReceivedGlobalSettings.

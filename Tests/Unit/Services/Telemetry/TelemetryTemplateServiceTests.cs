@@ -154,6 +154,28 @@ public sealed class TelemetryTemplateServiceTests
     }
 
     [Fact]
+    public void GlobalSettingsLoaded_IsSetOnceTheGlobalSettingsWereApplied()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"templates-{Guid.NewGuid():N}", TelemetryTemplateService.BackupFileName);
+        try
+        {
+            TelemetryTemplateService service = new(() => path);
+            service.GlobalSettingsLoaded.Should().BeFalse();
+
+            service.ApplyGlobalSettings(new JObject());
+
+            service.GlobalSettingsLoaded.Should().BeTrue();
+        }
+        finally
+        {
+            if (Directory.Exists(Path.GetDirectoryName(path)!))
+            {
+                Directory.Delete(Path.GetDirectoryName(path)!, true);
+            }
+        }
+    }
+
+    [Fact]
     public void ApplyGlobalSettings_DoesNotRestoreAfterTheUserDeletedAllTemplates()
     {
         string path = Path.Combine(Path.GetTempPath(), $"templates-{Guid.NewGuid():N}", TelemetryTemplateService.BackupFileName);

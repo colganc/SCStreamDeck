@@ -72,6 +72,9 @@ public sealed class TelemetryTemplateService
     public JObject? ApplyGlobalSettings(JObject? globalSettings) =>
         _backup.Apply(globalSettings, settings => Update(Parse(settings)));
 
+    /// <summary>Whether the global settings have been received and applied at least once.</summary>
+    public bool GlobalSettingsLoaded => _backup.HasApplied;
+
     /// <summary>
     ///     Reads the templates from the plugin's global settings; invalid entries are ignored.
     /// </summary>

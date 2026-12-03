@@ -91,6 +91,9 @@ public sealed class TelemetryFlagService
     public JObject? ApplyGlobalSettings(JObject? globalSettings) =>
         _backup.Apply(globalSettings, settings => Update(Parse(settings)));
 
+    /// <summary>Whether the global settings have been received and applied at least once.</summary>
+    public bool GlobalSettingsLoaded => _backup.HasApplied;
+
     public static IReadOnlyList<TelemetryFlag> Parse(JObject? globalSettings)
     {
         if (globalSettings?[GlobalSettingsKey] is not JArray array)

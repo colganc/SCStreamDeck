@@ -26,11 +26,18 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
     private CancellationTokenSource? _loopCts;
     private Task? _loopTask;
     private int _subscribers;
+    private int _subscriptionChanges;
     private volatile TelemetrySnapshot? _snapshot;
     private volatile TelemetryConnectionState _state;
 
     public TimeSpan MinRetryDelay { get; init; } = s_defaultMinRetry;
     public TimeSpan MaxRetryDelay { get; init; } = s_defaultMaxRetry;
+
+    /// <summary>
+    ///     How long the stream stays open after the last key unsubscribed. Switching profiles removes the keys of the
+    ///     old profile before the new ones appear; keeping the stream lets the new keys show the latest data at once.
+    /// </summary>
+    public TimeSpan StopGrace { get; init; } = TimeSpan.FromSeconds(10);
 
     /// <summary>A frame part not refreshed for this long is dropped (the game stops sending parts that no longer apply).</summary>
     public TimeSpan StaleAfter { get; init; } = TimeSpan.FromSeconds(3);
@@ -69,6 +76,7 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
         lock (_gate)
         {
             _subscribers++;
+            _subscriptionChanges++;
             if (_loopCts == null)
             {
                 _loopCts = new CancellationTokenSource();
@@ -98,6 +106,8 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
         Updated -= onUpdated;
 
         CancellationTokenSource? cts = null;
+        CancellationTokenSource? pending = null;
+        int changes;
         lock (_gate)
         {
             if (_subscribers > 0)
@@ -105,11 +115,24 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
                 _subscribers--;
             }
 
+            changes = ++_subscriptionChanges;
             if (_subscribers == 0)
             {
-                cts = _loopCts;
-                _loopCts = null;
+                if (StopGrace > TimeSpan.Zero)
+                {
+                    pending = _loopCts;
+                }
+                else
+                {
+                    cts = _loopCts;
+                    _loopCts = null;
+                }
             }
+        }
+
+        if (pending != null)
+        {
+            _ = StopAfterGraceAsync(pending, changes);
         }
 
         if (cts == null)
@@ -119,6 +142,24 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
 
         // Not disposed on purpose: the loop may still be observing its token.
         cts.Cancel();
+    }
+
+    // Stops the stream unless a key subscribed (or left) in the meantime.
+    private async Task StopAfterGraceAsync(CancellationTokenSource loop, int changes)
+    {
+        await Task.Delay(StopGrace).ConfigureAwait(false);
+
+        lock (_gate)
+        {
+            if (_subscribers != 0 || _subscriptionChanges != changes || !ReferenceEquals(_loopCts, loop))
+            {
+                return;
+            }
+
+            _loopCts = null;
+        }
+
+        loop.Cancel();
     }
 
     private async Task RunAsync(CancellationToken token)

@@ -12,7 +12,11 @@ internal sealed class GlobalSettingsListBackup(string key, string description, F
 {
     private readonly object _writeGate = new();
     private int _restoreAttempted;
+    private int _applied;
     private JArray? _lastWritten;
+
+    /// <summary>Whether global settings have been applied at least once.</summary>
+    public bool HasApplied => Volatile.Read(ref _applied) != 0;
 
     /// <summary>
     ///     Hands the (possibly restored) global settings to <paramref name="apply" />. The list is copied to the backup
@@ -23,6 +27,18 @@ internal sealed class GlobalSettingsListBackup(string key, string description, F
     {
         ArgumentNullException.ThrowIfNull(apply);
 
+        try
+        {
+            return ApplyCore(globalSettings, apply);
+        }
+        finally
+        {
+            Volatile.Write(ref _applied, 1);
+        }
+    }
+
+    private JObject? ApplyCore(JObject? globalSettings, Action<JObject?> apply)
+    {
         if (globalSettings?[key] is JArray current)
         {
             apply(globalSettings);
