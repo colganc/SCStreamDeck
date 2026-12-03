@@ -115,7 +115,7 @@ public static class TelemetryRuleEvaluator
         double.TryParse(text?.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out number) &&
         double.IsFinite(number);
 
-    private static bool MatchesConditions(TelemetryRule rule, Func<string?, TelemetryValue?> get)
+    public static bool MatchesConditions(TelemetryRule rule, Func<string?, TelemetryValue?> get)
     {
         bool any = string.Equals(rule.Match, TelemetryRule.MatchAny, StringComparison.OrdinalIgnoreCase);
 

@@ -60,6 +60,7 @@ internal static class Program
         [
             "sc-common.js",
             "sc-form.js",
+            "sc-conditions.js",
             "sc-bus.js",
             "sc-dropdown.js",
             "sc-file-picker.js",

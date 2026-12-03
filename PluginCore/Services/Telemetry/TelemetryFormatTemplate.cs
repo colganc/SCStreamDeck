@@ -62,6 +62,9 @@ public sealed class TelemetryTemplateService
     /// <summary>Name shown while no group is active and the main templates are used.</summary>
     public const string DefaultGroupName = "Default";
 
+    /// <summary>Id that group rules use for "no group": the main templates.</summary>
+    public const string DefaultGroupId = "default";
+
     private readonly GlobalSettingsListBackup _backup;
     private readonly GlobalSettingsListBackup _groupsBackup;
     private readonly Func<string> _activeGroupPath;
@@ -295,6 +298,45 @@ public sealed class TelemetryTemplateService
             int current = FindActiveLocked() is { } active ? _groups.IndexOf(active) + 1 : 0;
             int next = (((current + Math.Sign(direction)) % count) + count) % count;
             _activeGroupId = next == 0 ? null : _groups[next - 1].Id;
+            RebuildActiveLocked();
+            SaveActiveGroupLocked();
+        }
+
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    ///     Makes the group with this id active, or the main templates for <see cref="DefaultGroupId" />. Unknown ids
+    ///     (for example a deleted group) change nothing. The choice is kept like <see cref="SelectGroup" />. Returns
+    ///     whether another group became active.
+    /// </summary>
+    public bool SetActiveGroup(string? groupId)
+    {
+        lock (_groupGate)
+        {
+            EnsureActiveGroupLoadedLocked();
+
+            string? target;
+            if (groupId == DefaultGroupId)
+            {
+                target = null;
+            }
+            else if (!string.IsNullOrWhiteSpace(groupId) && _groups.Any(g => g.Id == groupId))
+            {
+                target = groupId;
+            }
+            else
+            {
+                return false;
+            }
+
+            if (target == FindActiveLocked()?.Id)
+            {
+                return false;
+            }
+
+            _activeGroupId = target;
             RebuildActiveLocked();
             SaveActiveGroupLocked();
         }

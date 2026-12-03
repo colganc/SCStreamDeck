@@ -21,6 +21,8 @@ public sealed class ConfigKey : KeyAndEncoderBase
 {
     private readonly TelemetryTemplateService _templates;
     private readonly TelemetryFlagService _flags;
+    private readonly TemplateGroupRuleService _groupRules;
+    private readonly ITelemetrySchemaProvider _schemas;
 
     [ExcludeFromCodeCoverage]
     public ConfigKey(SDConnection connection, InitialPayload payload) : base(connection, payload)
@@ -28,6 +30,13 @@ public sealed class ConfigKey : KeyAndEncoderBase
         ConfigKeyDependencies deps = ActionDependencies.ForConfigKey();
         _templates = deps.Templates;
         _flags = deps.Flags;
+        _groupRules = deps.GroupRules;
+        _schemas = deps.Schemas;
+
+        Connection.OnPropertyInspectorDidAppear += OnPropertyInspectorDidAppear;
+        Connection.OnSendToPlugin += OnSendToPlugin;
+        _schemas.Changed += SendFieldsToPropertyInspector;
+        _schemas.EnsureRefreshStarted();
 
         try
         {
@@ -45,7 +54,7 @@ public sealed class ConfigKey : KeyAndEncoderBase
     {
         ArgumentNullException.ThrowIfNull(payload);
 
-        JObject? restored = TelemetryGlobalSettings.Apply(_templates, _flags, payload.Settings);
+        JObject? restored = TelemetryGlobalSettings.Apply(_templates, _flags, payload.Settings, _groupRules);
         if (restored == null)
         {
             return;
@@ -93,5 +102,42 @@ public sealed class ConfigKey : KeyAndEncoderBase
     {
     }
 
-    public override void Dispose() => GC.SuppressFinalize(this);
+    public override void Dispose()
+    {
+        _schemas.Changed -= SendFieldsToPropertyInspector;
+        Connection.OnPropertyInspectorDidAppear -= OnPropertyInspectorDidAppear;
+        Connection.OnSendToPlugin -= OnSendToPlugin;
+        GC.SuppressFinalize(this);
+    }
+
+    [ExcludeFromCodeCoverage]
+    private void OnPropertyInspectorDidAppear(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> e) =>
+        SendFieldsToPropertyInspector();
+
+    [ExcludeFromCodeCoverage]
+    private void OnSendToPlugin(object? sender, SDEventReceivedEventArgs<SendToPlugin> e)
+    {
+        JObject? payload = e.Event?.Payload;
+        if (payload != null && payload.TryGetValue("event", out JToken? eventName) &&
+            eventName.ToString() == "propertyInspectorConnected")
+        {
+            SendFieldsToPropertyInspector();
+        }
+    }
+
+    // The attributes group rules can test: the game's, the calculated ones; the PI adds the flags itself.
+    private void SendFieldsToPropertyInspector()
+    {
+        try
+        {
+            Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["telemetryFields"] = JArray.FromObject(_schemas.Current.Fields.Concat(TelemetryCalculatedAttributes.Fields).ToList())
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ConfigKey)}] Failed to send telemetry fields: {ex.Message}", ex);
+        }
+    }
 }

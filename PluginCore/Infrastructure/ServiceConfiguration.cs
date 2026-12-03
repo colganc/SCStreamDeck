@@ -54,6 +54,7 @@ public static class ServiceConfiguration
         services.AddSingleton<TelemetryTemplateService>();
         services.AddSingleton<TelemetryFlagService>();
         services.AddSingleton<LiveSettingsService>();
+        services.AddSingleton<TemplateGroupRuleService>();
         services.AddSingleton<VJoyService>();
         services.AddSingleton<UecSessionTracker>();
         services.AddSingleton<TravelTracker>();

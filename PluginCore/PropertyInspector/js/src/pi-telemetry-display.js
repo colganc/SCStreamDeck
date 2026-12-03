@@ -29,26 +29,6 @@
 
   // #region State
 
-  const OPS_NUMBER = [
-    ['lt', 'is less than'],
-    ['lte', 'is at most'],
-    ['gt', 'is greater than'],
-    ['gte', 'is at least'],
-    ['between', 'is between'],
-    ['eq', 'equals'],
-    ['neq', 'does not equal']
-  ];
-  const OPS_EQUALITY = [
-    ['eq', 'is'],
-    ['neq', 'is not']
-  ];
-  // Text attributes can also be searched: contains / does not contain the value (case-insensitive).
-  const OPS_TEXT = [
-    ...OPS_EQUALITY,
-    ['contains', 'contains'],
-    ['ncontains', 'does not contain']
-  ];
-  const opsFor = (kind) => kind === 'number' ? OPS_NUMBER : kind === 'text' ? OPS_TEXT : OPS_EQUALITY;
   const VJOY_AXES = [['x', 'X'], ['y', 'Y'], ['z', 'Z'], ['rx', 'Rx'], ['ry', 'Ry'], ['rz', 'Rz'], ['slider', 'Slider'], ['dial', 'Dial']];
   const VJOY_AXIS_MODES = [['set', 'Set to'], ['increase', 'Increase by'], ['decrease', 'Decrease by']];
   const VJOY_BUTTON_MODES = [
@@ -192,6 +172,14 @@
 
   const {el, row, textInput, selectInput, flashTargetSelect} = SCPI.ui.form;
 
+  // Condition editor shared with the Config page (operators, value editors, all/any conditions).
+  const conditionEditor = SCPI.ui.conditions.create({
+    getFields: () => fields,
+    onChange: () => saveRules(),
+    rerender: () => renderRules()
+  });
+  const {normalize: normalizeForField, newCondition} = conditionEditor;
+
   function currentField(path = state.fieldPath) {
     return fields.find((f) => f.path === path) || null;
   }
@@ -262,29 +250,6 @@
     const clear = document.getElementById('fieldClear');
     if (clear) {
       clear.disabled = !state.fieldPath;
-    }
-  }
-
-  // Makes op/value valid for the attribute's type; works for rules and for conditions.
-  function normalizeForField(target, field) {
-    const kind = String(field?.kind || '').toLowerCase();
-    if (!kind) {
-      return;
-    }
-    const allowed = opsFor(kind).map(([v]) => v);
-    if (!allowed.includes(target.op)) {
-      target.op = allowed[0];
-      target.value = '';
-      target.value2 = '';
-    }
-    if (kind === 'boolean' && target.value !== 'true' && target.value !== 'false') {
-      target.value = 'true';
-    }
-    if (kind === 'enum') {
-      const names = (field?.enumValues || []).map((e) => e.name);
-      if (!names.includes(target.value)) {
-        target.value = names[0] || '';
-      }
     }
   }
 
@@ -398,10 +363,6 @@
   // #endregion
 
   // #region Rules
-
-  function newCondition() {
-    return {fieldPath: '', op: 'eq', value: '', value2: ''};
-  }
 
   function newRule() {
     if (ADVANCED) {
@@ -619,7 +580,7 @@
   }
 
   function renderCondition(rule) {
-    return renderOperatorEditor(rule, currentField());
+    return conditionEditor.operatorEditor(rule, currentField());
   }
 
   // Advanced rules: all/any selector plus one row per condition (attribute + operator + value).
@@ -636,117 +597,7 @@
       rule.value2 = '';
     }
 
-    rule.conditions = Array.isArray(rule.conditions) ? rule.conditions : [];
-    rule.match = rule.match === 'any' ? 'any' : 'all';
-
-    const wrap = el('div', {class: 'pi-rule__conditions'});
-    wrap.appendChild(selectInput([['all', 'All of these (AND)'], ['any', 'Any of these (OR)']], rule.match, (m) => {
-      rule.match = m;
-      saveRules();
-    }));
-
-    rule.conditions.forEach((condition, index) => {
-      const field = currentField(condition.fieldPath);
-      const line = el('div', {class: 'pi-rule__condition-row'});
-
-      line.appendChild(attributeSelect(condition.fieldPath, (path) => {
-        condition.fieldPath = path;
-        condition.value = '';
-        condition.value2 = '';
-        normalizeForField(condition, currentField(path));
-        saveRules();
-        renderRules();
-      }));
-      line.appendChild(renderOperatorEditor(condition, field));
-      line.appendChild(el('button', {
-        class: 'file-picker-clear', type: 'button', title: 'Remove condition', text: 'X',
-        onClick: () => {
-          rule.conditions.splice(index, 1);
-          saveRules();
-          renderRules();
-        }
-      }));
-      wrap.appendChild(line);
-    });
-
-    wrap.appendChild(el('button', {
-      class: 'pi-button', type: 'button', text: 'Add condition',
-      onClick: () => {
-        rule.conditions.push(newCondition());
-        saveRules();
-        renderRules();
-      }
-    }));
-
-    return wrap;
-  }
-
-  function attributeSelect(path, onChange) {
-    const select = el('select', {class: 'pi-rule__select pi-rule__attribute'});
-    select.appendChild(el('option', {value: '', text: 'Select attribute...'}));
-
-    const groups = new Map();
-    for (const f of fields) {
-      if (!groups.has(f.group)) {
-        groups.set(f.group, el('optgroup', {label: f.group}));
-        select.appendChild(groups.get(f.group));
-      }
-      groups.get(f.group).appendChild(el('option', {value: f.path, text: f.label}));
-    }
-
-    select.value = fields.some((f) => f.path === path) ? path : '';
-    select.addEventListener('change', () => onChange(select.value));
-    return select;
-  }
-
-  // Operator + value editors for a rule (simple key) or a condition (advanced key) on the given attribute.
-  function renderOperatorEditor(rule, field) {
-    const kind = String(field?.kind || '').toLowerCase();
-    const wrap = el('div', {class: 'pi-rule__condition'});
-
-    if (!kind) {
-      wrap.appendChild(el('span', {class: 'pi-rule__hint', text: 'Select an attribute first'}));
-      return wrap;
-    }
-
-    const ops = opsFor(kind);
-    wrap.appendChild(selectInput(ops, rule.op, (op) => {
-      rule.op = op;
-      saveRules();
-      renderRules();
-    }));
-
-    if (kind === 'boolean') {
-      wrap.appendChild(selectInput([['true', 'On'], ['false', 'Off']], rule.value, (v) => {
-        rule.value = v;
-        saveRules();
-      }));
-    } else if (kind === 'enum') {
-      const options = (field?.enumValues || []).map((e) => [e.name, e.label]);
-      wrap.appendChild(selectInput(options, rule.value, (v) => {
-        rule.value = v;
-        saveRules();
-      }));
-    } else {
-      const numeric = kind === 'number';
-      wrap.appendChild(el('div', {class: 'pi-rule__value'}, [
-        textInput(rule.value, 'value', (v) => {
-          rule.value = v;
-          saveRules();
-        }, numeric ? 'number' : 'text')
-      ]));
-      if (numeric && rule.op === 'between') {
-        wrap.appendChild(el('span', {class: 'pi-rule__hint', text: 'and'}));
-        wrap.appendChild(el('div', {class: 'pi-rule__value'}, [
-          textInput(rule.value2, 'value', (v) => {
-            rule.value2 = v;
-            saveRules();
-          }, 'number')
-        ]));
-      }
-    }
-
-    return wrap;
+    return conditionEditor.conditions(rule);
   }
 
   function renderColors(rule, onChange = saveRules) {

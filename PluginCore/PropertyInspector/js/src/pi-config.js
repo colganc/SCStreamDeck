@@ -8,8 +8,8 @@
 
   const {el, row, textInput, selectInput, flashTargetSelect, colors} = SCPI.ui.form;
 
-  const state = {flags: [], templates: [], groups: []};
-  const stateKeys = {flags: 'flags', formatTemplates: 'templates', templateGroups: 'groups'};
+  const state = {flags: [], templates: [], groups: [], rules: []};
+  const stateKeys = {flags: 'flags', formatTemplates: 'templates', templateGroups: 'groups', templateGroupRules: 'rules'};
   const setters = {};
   let selectedFlagId = '';
   let selectedTemplateId = '';
@@ -119,6 +119,8 @@
   document.getElementById('flags')?.addEventListener('change', (event) => {
     if (event.target?.matches?.('input[type="text"]')) {
       renderFlags();
+      rebuildFields();
+      renderGroupRules();
     }
   });
 
@@ -319,6 +321,101 @@
   document.getElementById('groups')?.addEventListener('change', (event) => {
     if (event.target?.matches?.('input[type="text"]')) {
       renderGroups();
+      renderGroupRules();
+    }
+  });
+
+  // #endregion
+
+  // #region Template group rules
+
+  // Attributes group rules can test: the game's and the calculated ones (sent by the plugin) plus the flags.
+  let baseFields = [];
+  let fields = [];
+
+  function rebuildFields() {
+    fields = baseFields.concat(state.flags.map((f) => ({
+      path: `flag.${f.id}`, label: displayName(f), group: 'Flags', kind: 'Boolean', isInteger: false, enumValues: null
+    })));
+  }
+
+  const conditionEditor = SCPI.ui.conditions.create({
+    getFields: () => fields,
+    onChange: () => saveList('templateGroupRules'),
+    rerender: () => renderGroupRules()
+  });
+
+  function moveGroupRule(index, delta) {
+    const target = index + delta;
+    if (target < 0 || target >= state.rules.length) {
+      return;
+    }
+    [state.rules[index], state.rules[target]] = [state.rules[target], state.rules[index]];
+    saveList('templateGroupRules');
+    renderGroupRules();
+  }
+
+  function renderGroupRule(rule, index) {
+    const header = el('div', {class: 'pi-rule__header'}, [
+      el('span', {class: 'pi-rule__title', text: `Rule ${index + 1}`}),
+      el('div', {class: 'pi-rule__actions'}, [
+        el('button', {class: 'file-picker-clear', type: 'button', title: 'Move up', text: '▲', onClick: () => moveGroupRule(index, -1)}),
+        el('button', {class: 'file-picker-clear', type: 'button', title: 'Move down', text: '▼', onClick: () => moveGroupRule(index, 1)}),
+        el('button', {
+          class: 'file-picker-clear', type: 'button', title: 'Remove rule', text: 'X', onClick: () => {
+            state.rules.splice(index, 1);
+            saveList('templateGroupRules');
+            renderGroupRules();
+          }
+        })
+      ])
+    ]);
+
+    const groupOptions = [
+      ['', 'Select group...'],
+      ['default', 'Default (main templates)'],
+      ...state.groups.map((g) => [g.id, displayName(g)])
+    ];
+
+    return el('div', {class: 'pi-rule'}, [
+      header,
+      row('When', conditionEditor.conditions(rule), 'A rule without conditions always matches.'),
+      row('Activate', selectInput(groupOptions, rule.group || '', (id) => {
+        rule.group = id;
+        saveList('templateGroupRules');
+      }, 'pi-rule__select pi-rule__template'))
+    ]);
+  }
+
+  function renderGroupRules() {
+    const host = document.getElementById('groupRules');
+    if (!host) {
+      return;
+    }
+
+    const children = state.rules.map(renderGroupRule);
+    children.push(el('button', {
+      class: 'pi-button', type: 'button', text: 'Add rule',
+      onClick: () => {
+        state.rules.push({id: newId(), match: 'all', conditions: [conditionEditor.newCondition()], group: ''});
+        saveList('templateGroupRules');
+        renderGroupRules();
+      }
+    }));
+    if (state.groups.length === 0) {
+      children.push(el('span', {class: 'pi-rule__hint', text: 'No groups yet. Create them in Template groups above.'}));
+    }
+
+    host.replaceChildren(...children);
+  }
+
+  // The attribute list arrives from the plugin when this page connects.
+  SCPI?.bus?.start?.();
+  SCPI?.bus?.on?.((payload) => {
+    if (Array.isArray(payload?.telemetryFields)) {
+      baseFields = payload.telemetryFields;
+      rebuildFields();
+      renderGroupRules();
     }
   });
 
@@ -326,17 +423,27 @@
 
   // #region Startup
 
-  useList('flags', 'flags', renderFlags);
+  useList('flags', 'flags', () => {
+    renderFlags();
+    rebuildFields();
+    renderGroupRules();
+  });
   useList('formatTemplates', 'templates', () => {
     renderTemplates();
     renderGroups();
   });
-  useList('templateGroups', 'groups', renderGroups);
+  useList('templateGroups', 'groups', () => {
+    renderGroups();
+    renderGroupRules();
+  });
+  useList('templateGroupRules', 'rules', renderGroupRules);
 
   SCPI?.util?.onDocumentReady?.(() => {
     renderFlags();
     renderTemplates();
     renderGroups();
+    renderGroupRules();
+    SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
   });
 
   // #endregion

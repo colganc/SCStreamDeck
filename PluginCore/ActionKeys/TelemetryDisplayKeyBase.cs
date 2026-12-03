@@ -34,6 +34,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private readonly TelemetryFlagService _flags;
     private readonly LiveSettingsService _liveSettings;
     private readonly VJoyService _vjoy;
+    private readonly TemplateGroupRuleService _groupRules;
     private readonly IDisposable _subscription;
 
     private TelemetryDisplaySettings _display;
@@ -62,6 +63,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _flags = deps.Flags;
         _liveSettings = deps.LiveSettings;
         _vjoy = deps.VJoy;
+        _groupRules = deps.GroupRules;
         _display = ParseSettings(payload.Settings);
         _flashTimer = new Timer(_ => Refresh(false), null, Timeout.Infinite, Timeout.Infinite);
 
@@ -298,7 +300,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     {
         // Templates and flags are shared by all keys and stay loaded while the plugin runs (later changes arrive in
         // ReceivedGlobalSettings), so only the first keys of a run need to ask for them.
-        if (_templates.GlobalSettingsLoaded && _flags.GlobalSettingsLoaded)
+        if (_templates.GlobalSettingsLoaded && _flags.GlobalSettingsLoaded && _groupRules.GlobalSettingsLoaded)
         {
             return;
         }
@@ -336,7 +338,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     {
         ArgumentNullException.ThrowIfNull(payload);
 
-        JObject? restored = TelemetryGlobalSettings.Apply(_templates, _flags, payload.Settings);
+        JObject? restored = TelemetryGlobalSettings.Apply(_templates, _flags, payload.Settings, _groupRules);
         if (restored != null)
         {
             // Stream Deck lost the lists (for example after reinstalling the plugin); give them back.

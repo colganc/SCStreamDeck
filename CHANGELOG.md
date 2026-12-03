@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.10.0.0 - Minor Release
+
+### Features / Improvements
+
+- **Template group rules**: on the `Config` key, a new **Template group rules** section lets rules activate a template group by themselves. Each rule has conditions like an `Advanced Telemetry Display` rule (any attribute or flag) and a group to activate; the first matching rule wins and its group is activated when that rule becomes the matching one, so the **GROUP** setting still works for manual switching. The rules run in the background, also when the `Config` key is not on a visible page.
+
+---
+
 ## v1.9.1.0 - Patch Release
 
 ### Features / Improvements

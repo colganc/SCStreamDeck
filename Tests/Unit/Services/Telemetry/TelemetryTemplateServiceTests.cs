@@ -75,6 +75,41 @@ public sealed class TelemetryTemplateServiceTests
     }
 
     [Fact]
+    public void SetActiveGroup_PicksAGroupOrTheMainTemplatesAndIgnoresUnknownIds()
+    {
+        string path = TempBackupPath();
+        try
+        {
+            TelemetryTemplateService service = new(() => path);
+            service.UpdateGroups([Group("g1", "Combat"), Group("g2", "Mining")]);
+            int changes = 0;
+            service.Changed += () => changes++;
+
+            service.SetActiveGroup("g2").Should().BeTrue();
+            service.ActiveGroupName.Should().Be("Mining");
+            service.SetActiveGroup("g2").Should().BeFalse("it is already active");
+            service.SetActiveGroup("deleted").Should().BeFalse();
+            service.SetActiveGroup("").Should().BeFalse();
+            service.SetActiveGroup(null).Should().BeFalse();
+            service.ActiveGroupName.Should().Be("Mining");
+
+            service.SetActiveGroup(TelemetryTemplateService.DefaultGroupId).Should().BeTrue();
+            service.ActiveGroupName.Should().Be("Default");
+            service.SetActiveGroup(TelemetryTemplateService.DefaultGroupId).Should().BeFalse();
+            changes.Should().Be(2);
+
+            service.SetActiveGroup("g1");
+            TelemetryTemplateService restarted = new(() => path);
+            restarted.UpdateGroups([Group("g1", "Combat"), Group("g2", "Mining")]);
+            restarted.ActiveGroupName.Should().Be("Combat", "the choice is kept across restarts");
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(path)!, true);
+        }
+    }
+
+    [Fact]
     public void ActiveGroup_IsKeptAcrossRestartsAndDroppedWhenTheGroupIsDeleted()
     {
         string path = TempBackupPath();

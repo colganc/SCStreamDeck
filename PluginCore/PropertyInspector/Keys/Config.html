@@ -51,6 +51,61 @@
       font-size: var(--font-size-sm);
       margin-top: var(--space-sm);
     }
+
+    .pi-rule {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-bg-card);
+      padding: var(--space-sm);
+      margin: var(--space-sm) 0;
+    }
+
+    .pi-rule__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-sm);
+    }
+
+    .pi-rule__title {
+      color: var(--color-primary);
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .pi-rule__actions {
+      display: flex;
+      gap: var(--space-xs);
+    }
+
+    .pi-rule__value {
+      flex: 1;
+      min-width: 60px;
+    }
+
+    .pi-rule__conditions {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pi-rule__condition-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      padding: var(--space-xs);
+      border: 1px dashed var(--color-border);
+      border-radius: var(--radius-sm);
+    }
+
+    .pi-rule__attribute {
+      flex: 1 1 100%;
+    }
   </style>
   <script src="../js/sc-preload.js"></script>
   <script defer src="../js/sdpi-components.js"></script>
@@ -93,6 +148,20 @@
         next group; the main templates come before the first group).
       </div>
       <div id="groups"></div>
+    </div>
+
+    <div class="pi-section">
+      <div class="pi-section__header">Template group rules</div>
+      <div class="pi-telemetry-note">
+        Rules that activate a template group by themselves. Each rule has conditions like those of an Advanced
+        Telemetry Display rule (any attribute or flag; a rule without conditions always matches) and the group to
+        activate. The rules are checked in order and the first one that matches wins. Its group is activated when that
+        rule becomes the matching one, so you can still switch groups by hand with the <b>GROUP</b> setting until the
+        matching rule changes. While no rule matches, the active group stays as it is. For a fallback, end the list
+        with a rule without conditions. The rules run in the background, also when this key is not on a visible
+        page.
+      </div>
+      <div id="groupRules"></div>
     </div>
   </div>
 </div>

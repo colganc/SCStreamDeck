@@ -201,7 +201,7 @@ The key needs the game's telemetry server to be enabled; the ship comes from the
 
 ## Config Key and format templates
 
-Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has three sections: **Flags** (see [Flags](#flags)), **Format templates** and **Template groups** (see [Template groups](#template-groups)). Templates are no longer edited on the telemetry keys themselves, which only pick them.
+Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has four sections: **Flags** (see [Flags](#flags)), **Format templates**, **Template groups** and **Template group rules** (see [Template groups](#template-groups)). Templates are no longer edited on the telemetry keys themselves, which only pick them.
 
 All telemetry keys (`Telemetry Display`, `Advanced Telemetry Display`, `Deceleration`, `UEC Tracker`, `Travel`) can use a template. A template is a named look that bundles **text color, background color, image and flash interval**, for example a `warning` template with yellow text on red that flashes every 500 ms.
 
@@ -225,6 +225,19 @@ A template group is a set of templates for one purpose, for example a color sche
 While a group is active, a rule that uses the template `warning` shows the group's template named `warning` (names are compared ignoring upper and lower case and surrounding spaces) instead. The group's template replaces the main one completely, and anything set on the rule itself still overrides it. Main templates the group has no counterpart for keep their main look, so a group can restyle only some of them. Rename a main template and its copies in the groups together so the names keep matching.
 
 Groups are stored in the plugin's global settings, so they are not part of an exported profile; like the templates, a copy is kept in `%APPDATA%\SCStreamDeck\telemetry-template-groups.json` and restored when Stream Deck loses them. If the active group is deleted the main templates are used again.
+
+### Template group rules
+
+Instead of switching groups by hand, rules can activate them. On the `Config` key, in **Template group rules**, click **Add rule** and set:
+
+- **When**: conditions on any attribute or flag, exactly like the conditions of an `Advanced Telemetry Display` rule (`All of these (AND)` / `Any of these (OR)`). A rule without conditions always matches.
+- **Activate**: the group to activate, or `Default (main templates)`.
+
+The rules are checked in order and the first one that matches wins. Its group is activated when that rule *becomes* the matching one, not continuously, so you can still switch groups by hand with the **GROUP** setting; the rule only takes over again when the matching rule changes (for example another rule matches, or you edit the rules). While no rule matches, the active group stays as it is; end the list with a rule without conditions to fall back to a group such as `Default`.
+
+Examples: Rule 1 = `Flags › Combat` is `On` → `Combat`; Rule 2 = `Is Landed` is `On` → `Default`. Or one rule per ship manufacturer, testing a text attribute with `contains`.
+
+The rules are stored in the plugin's global settings (a copy is kept in `%APPDATA%\SCStreamDeck\telemetry-template-group-rules.json`) and are checked by the plugin itself, so they run whether or not the `Config` key is on a visible page. While at least one rule exists the plugin keeps the telemetry stream open to check them.
 
 ## Flags
 
