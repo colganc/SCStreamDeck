@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.7.8.0 - Patch Release
+
+### Features / Improvements
+
+- Fixed the plugin not starting after an install or update. Stream Deck stops a plugin that takes longer than about 30 seconds to start, and the first start after an update rebuilds the keybindings from the game files, which could take that long. The plugin now connects to Stream Deck first and loads the keybindings in the background.
+
+---
+
 ## v1.7.7.0 - Patch Release
 
 ### Features / Improvements

@@ -7,7 +7,7 @@ namespace SCStreamDeck;
 
 internal static class Program
 {
-    private static async Task Main(string[] args)
+    private static void Main(string[] args)
     {
         Log.Initialize((level, message) =>
         {
@@ -26,23 +26,29 @@ internal static class Program
         // Uncomment this line of code to allow for debugging
         //while (!System.Diagnostics.Debugger.IsAttached) { System.Threading.Thread.Sleep(100); }
 
-        // Initialize DI container & pre-initialize services before StreamDeck connection
+        // Initialize DI container, then connect to Stream Deck right away. Stream Deck stops a plugin that does not
+        // register within about 30 seconds, and the first initialization after an install regenerates the keybindings
+        // from the game files, which can take that long. Keys react to the keybindings once they are loaded
+        // (KeybindingsStateChanged), and only use them when pressed.
         ServiceConfiguration.BuildAndInitialize();
         InitializationService initService = ServiceLocator.GetService<InitializationService>();
 
-        try
+        _ = Task.Run(async () =>
         {
-            InitializationResult result = await initService.EnsureInitializedAsync();
-
-            if (!result.IsSuccess)
+            try
             {
-                Log.Warn($"[Program] Pre-initialization failed: {result.ErrorMessage}");
+                InitializationResult result = await initService.EnsureInitializedAsync().ConfigureAwait(false);
+
+                if (!result.IsSuccess)
+                {
+                    Log.Warn($"[Program] Pre-initialization failed: {result.ErrorMessage}");
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Log.Err($"[Program] Pre-initialization exception: {ex.Message}", ex);
-        }
+            catch (Exception ex)
+            {
+                Log.Err($"[Program] Pre-initialization exception: {ex.Message}", ex);
+            }
+        });
 
         SDWrapper.Run(args);
     }
