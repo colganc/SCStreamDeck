@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.9.1.0 - Patch Release
+
+### Features / Improvements
+
+- **Text search in rules**: rules and conditions on text attributes can now test `contains` / `does not contain`, a case-insensitive search for the value anywhere in the text (like `*value*`), next to `is` / `is not`.
+
+---
+
 ## v1.9.0.0 - Minor Release
 
 ### Features / Improvements

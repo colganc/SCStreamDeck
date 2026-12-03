@@ -42,6 +42,13 @@
     ['eq', 'is'],
     ['neq', 'is not']
   ];
+  // Text attributes can also be searched: contains / does not contain the value (case-insensitive).
+  const OPS_TEXT = [
+    ...OPS_EQUALITY,
+    ['contains', 'contains'],
+    ['ncontains', 'does not contain']
+  ];
+  const opsFor = (kind) => kind === 'number' ? OPS_NUMBER : kind === 'text' ? OPS_TEXT : OPS_EQUALITY;
   const VJOY_AXES = [['x', 'X'], ['y', 'Y'], ['z', 'Z'], ['rx', 'Rx'], ['ry', 'Ry'], ['rz', 'Rz'], ['slider', 'Slider'], ['dial', 'Dial']];
   const VJOY_AXIS_MODES = [['set', 'Set to'], ['increase', 'Increase by'], ['decrease', 'Decrease by']];
   const VJOY_BUTTON_MODES = [
@@ -264,7 +271,7 @@
     if (!kind) {
       return;
     }
-    const allowed = (kind === 'number' ? OPS_NUMBER : OPS_EQUALITY).map(([v]) => v);
+    const allowed = opsFor(kind).map(([v]) => v);
     if (!allowed.includes(target.op)) {
       target.op = allowed[0];
       target.value = '';
@@ -702,7 +709,7 @@
       return wrap;
     }
 
-    const ops = kind === 'number' ? OPS_NUMBER : OPS_EQUALITY;
+    const ops = opsFor(kind);
     wrap.appendChild(selectInput(ops, rule.op, (op) => {
       rule.op = op;
       saveRules();

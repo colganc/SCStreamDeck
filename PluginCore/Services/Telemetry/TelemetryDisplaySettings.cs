@@ -64,6 +64,8 @@ public sealed class TelemetryRule
     public const string OpEquals = "eq";
     public const string OpNotEquals = "neq";
     public const string OpBetween = "between";
+    public const string OpContains = "contains";
+    public const string OpNotContains = "ncontains";
     public const string MatchAll = "all";
     public const string MatchAny = "any";
 

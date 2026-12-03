@@ -84,6 +84,22 @@ public sealed class TelemetryRuleEvaluatorTests
         TelemetryRuleEvaluator.Matches(Rule("neq", "ACTOR_LOCOMOTION_STATE_EVA"), seated).Should().BeTrue();
         TelemetryRuleEvaluator.Matches(Rule("lt", "1"), seated).Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("contains", "gate", true)]
+    [InlineData("contains", " GATE ", true)]
+    [InlineData("contains", "Port Olisar", true)]
+    [InlineData("contains", "tower", false)]
+    [InlineData("contains", "", false)]
+    [InlineData("ncontains", "tower", true)]
+    [InlineData("ncontains", "gate", false)]
+    [InlineData("ncontains", "", false)]
+    public void TextContains_IsACaseInsensitiveSearchOfTheValue(string op, string value, bool expected)
+    {
+        TelemetryValue text = new(TelemetryValueKind.Text, Text: "Port Olisar Gate 3");
+
+        TelemetryRuleEvaluator.Matches(Rule(op, value), text).Should().Be(expected);
+    }
 }
 
 public sealed class TelemetryAdvancedRuleTests

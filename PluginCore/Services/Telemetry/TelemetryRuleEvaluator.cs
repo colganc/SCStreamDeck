@@ -192,6 +192,14 @@ public static class TelemetryRuleEvaluator
     private static bool MatchesText(string op, string? value, string actual)
     {
         string expected = value?.Trim() ?? string.Empty;
+
+        // "Contains" is a *value* wildcard search; an empty search text matches nothing.
+        if (op is TelemetryRule.OpContains or TelemetryRule.OpNotContains)
+        {
+            return expected.Length > 0 &&
+                   actual.Contains(expected, StringComparison.OrdinalIgnoreCase) == (op == TelemetryRule.OpContains);
+        }
+
         bool equal = string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
 
         return op switch
