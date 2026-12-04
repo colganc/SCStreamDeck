@@ -29,6 +29,9 @@ public sealed class TelemetryKeyRenderer : IDisposable
     private const string FontName = "Segoe UI";
     private const float MaxFontSize = 34f;
     private const float MinFontSize = 9f;
+    // Text of 1-2 characters (e.g. +, -, <, >) scales up to this size, never below MaxFontSize.
+    private const float ShortTextMaxFontSize = 110f;
+    private const int ShortTextMaxLength = 2;
     private const int Margin = 6;
     private const int MaxCachedImages = 16;
 
@@ -164,7 +167,9 @@ public sealed class TelemetryKeyRenderer : IDisposable
         }
 
         float available = Size - (Margin * 2);
-        float fontSize = FitFontSize(g, lines, available, available);
+        float fontSize = lines.Length == 1 && lines[0].Trim().Length <= ShortTextMaxLength
+            ? FitFontSize(g, lines, available, available, ShortTextMaxFontSize, MaxFontSize)
+            : FitFontSize(g, lines, available, available, MaxFontSize, MinFontSize);
         using Font font = new(FontName, fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
 
         float lineHeight = font.GetHeight(g);
@@ -194,10 +199,11 @@ public sealed class TelemetryKeyRenderer : IDisposable
         }
     }
 
-    private static float FitFontSize(Graphics g, string[] lines, float maxWidth, float maxHeight)
+    private static float FitFontSize(Graphics g, string[] lines, float maxWidth, float maxHeight, float startSize,
+        float floorSize)
     {
-        float size = MaxFontSize;
-        while (size > MinFontSize)
+        float size = startSize;
+        while (size > floorSize)
         {
             using Font font = new(FontName, size, FontStyle.Bold, GraphicsUnit.Pixel);
             float widest = lines.Max(l => g.MeasureString(l, font, int.MaxValue, StringFormat.GenericTypographic).Width);

@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.10.3.0 - Patch Release
+
+### Features / Improvements
+
+- **Larger text for 1-2 characters**: key text of one or two characters (for example `+`, `-`, `<` or `>`) is now drawn much larger so it is clearly visible. Longer text is sized as before.
+
+---
+
 ## v1.10.2.0 - Patch Release
 
 ### Bug Fixes
