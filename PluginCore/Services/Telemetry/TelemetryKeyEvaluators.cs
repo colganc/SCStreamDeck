@@ -449,7 +449,7 @@ public sealed class RuleKeyEvaluator(bool advanced) : ITelemetryKeyEvaluator
             return new TelemetryEvaluation(match, "Select\nattribute");
         }
 
-        if (field == null && display.Rules.Count == 0)
+        if (field == null && display.Rules.Count == 0 && !HasConfiguredLook(display.DefaultRule))
         {
             return new TelemetryEvaluation(match, "Add\nrules");
         }
@@ -464,4 +464,15 @@ public sealed class RuleKeyEvaluator(bool advanced) : ITelemetryKeyEvaluator
 
         string FormatField(string path) => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals);
     }
+
+    // A key with no rules is usable as long as its default rule does something, so only a blank one asks for rules.
+    private static bool HasConfiguredLook(TelemetryRule rule) =>
+        !string.IsNullOrEmpty(rule.Text)
+        || !string.IsNullOrEmpty(rule.ImagePath)
+        || !string.IsNullOrEmpty(rule.TextColor)
+        || !string.IsNullOrEmpty(rule.BackgroundColor)
+        || !string.IsNullOrEmpty(rule.TemplateId)
+        || !string.IsNullOrEmpty(rule.SoundPath)
+        || rule.SetFlags is { Count: > 0 }
+        || rule.GetPressActions().Count > 0;
 }

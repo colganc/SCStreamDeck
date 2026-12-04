@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.11.1.0 - Patch Release
+
+### Bug Fixes
+
+- **"Add rules" shown on a key with a default setup**: an `Advanced Telemetry Display` key without rules showed "Add rules" even when its default rule had text (or an image, colors, template, sound, flags or press actions). Rules are optional: the placeholder now only appears while the default rule is empty too.
+
+---
+
 ## v1.11.0.0 - Minor Release
 
 ### Features / Improvements

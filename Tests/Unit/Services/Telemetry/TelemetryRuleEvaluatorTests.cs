@@ -12,6 +12,19 @@ public sealed class TelemetryRuleEvaluatorTests
         new() { Op = op, Value = value, Value2 = value2, Text = text, Function = function };
 
     [Fact]
+    public void AdvancedKeyWithoutRules_AsksForRulesOnlyWhenTheDefaultRuleIsBlank()
+    {
+        RuleKeyEvaluator evaluator = new(advanced: true);
+        TelemetrySchema schema = TelemetrySchema.Bundled;
+
+        evaluator.Evaluate(new TelemetryDisplaySettings(), null, schema, DateTime.UtcNow)
+            .Text.Should().Be("Add\nrules");
+
+        TelemetryDisplaySettings withDefault = new() { DefaultRule = new TelemetryRule { Text = "Hello" } };
+        evaluator.Evaluate(withDefault, null, schema, DateTime.UtcNow).Text.Should().Be("Hello");
+    }
+
+    [Fact]
     public void FirstMatchingRuleWins()
     {
         TelemetryDisplaySettings settings = new()
