@@ -8,7 +8,8 @@
 
   const {el, row, textInput, selectInput, flashTargetSelect, colors} = SCPI.ui.form;
 
-  const state = {flags: [], templates: [], groups: [], rules: []};
+  const state = {flags: [], templates: [], groups: [], rules: [], defaultGroup: ''};
+  let defaultGroupSetter = null;
   const stateKeys = {flags: 'flags', formatTemplates: 'templates', templateGroups: 'groups', templateGroupRules: 'rules'};
   const setters = {};
   let selectedFlagId = '';
@@ -402,11 +403,49 @@
         renderGroupRules();
       }
     }));
+    const fallbackOptions = [
+      ['', 'None (keep the active group)'],
+      ['default', 'Default (main templates)'],
+      ...state.groups.map((g) => [g.id, displayName(g)])
+    ];
+    children.push(el('div', {class: 'pi-rule'}, [
+      el('div', {class: 'pi-rule__header'}, [el('span', {class: 'pi-rule__title', text: 'Fallback'})]),
+      row('No rule matches', selectInput(fallbackOptions, state.defaultGroup || '', (id) => {
+        state.defaultGroup = id;
+        saveDefaultGroup();
+      }, 'pi-rule__select pi-rule__template'),
+      'With None, the active group stays as it is and the GROUP setting can switch groups by hand. With a group, the ' +
+      'rules decide completely: that group is active whenever no rule matches, and manual switching is undone.')
+    ]));
     if (state.groups.length === 0) {
       children.push(el('span', {class: 'pi-rule__hint', text: 'No groups yet. Create them in Template groups above.'}));
     }
 
     host.replaceChildren(...children);
+  }
+
+  function saveDefaultGroup() {
+    defaultGroupSetter?.(state.defaultGroup);
+  }
+
+  // The optional fallback group is a single value rather than a list.
+  function useDefaultGroup() {
+    if (!globalThis.SDPIComponents?.useGlobalSettings) {
+      return;
+    }
+
+    const apply = (value) => {
+      const next = typeof value === 'string' ? value : '';
+      if (next !== state.defaultGroup) {
+        state.defaultGroup = next;
+        renderGroupRules();
+      }
+    };
+
+    const [get, set] = globalThis.SDPIComponents.useGlobalSettings('templateGroupRulesDefault', apply);
+    defaultGroupSetter = set;
+    Promise.resolve(get()).then(apply).catch(() => {
+    });
   }
 
   // The attribute list arrives from the plugin when this page connects.
@@ -437,6 +476,7 @@
     renderGroupRules();
   });
   useList('templateGroupRules', 'rules', renderGroupRules);
+  useDefaultGroup();
 
   SCPI?.util?.onDocumentReady?.(() => {
     renderFlags();

@@ -155,11 +155,12 @@
       <div class="pi-telemetry-note">
         Rules that activate a template group by themselves. Each rule has conditions like those of an Advanced
         Telemetry Display rule (any attribute or flag; a rule without conditions always matches) and the group to
-        activate. The rules are checked in order and the first one that matches wins. Its group is activated when that
-        rule becomes the matching one, so you can still switch groups by hand with the <b>GROUP</b> setting until the
-        matching rule changes. While no rule matches, the active group stays as it is. For a fallback, end the list
-        with a rule without conditions. The rules run in the background, also when this key is not on a visible
-        page.
+        activate. The rules are checked in order and the first one that matches wins. Without a fallback group, its
+        group is activated when that rule becomes the matching one, so you can still switch groups by hand with the
+        <b>GROUP</b> setting until the matching rule changes, and while no rule matches the active group stays as it
+        is. With a fallback group, the rules decide completely: the matching rule's group, or the fallback group while
+        no rule matches, is kept active and a manual switch is undone. The rules run in the background, also when this
+        key is not on a visible page.
       </div>
       <div id="groupRules"></div>
     </div>

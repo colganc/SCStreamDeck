@@ -22,12 +22,16 @@ public sealed class TemplateGroupRule
 /// <summary>
 ///     Activates template groups from rules edited on the Config key. The rules live in the plugin's global settings
 ///     and are checked here, not on a key, so they work whether or not the Config key is on a visible page. The first
-///     rule whose conditions hold wins; its group becomes active when that rule becomes the matching one (so the
-///     GROUP setting key can still switch groups by hand in between). While no rule matches nothing changes.
+///     rule whose conditions hold wins. There are two operating modes:
+///     without a default group, the winning rule's group becomes active when that rule becomes the matching one (so
+///     the GROUP setting key can still switch groups by hand in between) and nothing changes while no rule matches;
+///     with a default group, the rules fully decide: the winning rule's group, or the default group while no rule
+///     matches, is kept active and a manual switch is undone.
 /// </summary>
 public sealed class TemplateGroupRuleService : IDisposable
 {
     public const string GlobalSettingsKey = "templateGroupRules";
+    public const string DefaultGroupSettingsKey = "templateGroupRulesDefault";
     public const string BackupFileName = "telemetry-template-group-rules.json";
 
     private const int NotEvaluated = -2;
@@ -42,7 +46,8 @@ public sealed class TemplateGroupRuleService : IDisposable
     private readonly GlobalSettingsListBackup _backup;
 
     private List<(TemplateGroupRule Rule, TelemetryRule Probe)> _rules = [];
-    private string _signature = "[]";
+    private string? _defaultGroup;
+    private string _signature = "[]|";
     private IDisposable? _subscription;
     private int _lastIndex = NotEvaluated;
     private long _lastEvaluateTick;
@@ -72,6 +77,7 @@ public sealed class TemplateGroupRuleService : IDisposable
 
         _flags.Changed += OnInputChanged;
         _liveSettings.Changed += OnInputChanged;
+        _templates.Changed += OnInputChanged;
     }
 
     public static string DefaultBackupPath() =>
@@ -85,7 +91,13 @@ public sealed class TemplateGroupRuleService : IDisposable
     ///     Deck lost the list. Returns the global settings to write back after a restore, otherwise null.
     /// </summary>
     public JObject? ApplyGlobalSettings(JObject? globalSettings) =>
-        _backup.Apply(globalSettings, settings => Update(Parse(settings)));
+        _backup.Apply(globalSettings, settings => Update(Parse(settings), ParseDefaultGroup(settings)));
+
+    /// <summary>The group (or <see cref="TelemetryTemplateService.DefaultGroupId" />) used while no rule matches, if any.</summary>
+    public static string? ParseDefaultGroup(JObject? globalSettings) =>
+        globalSettings?[DefaultGroupSettingsKey] is { Type: JTokenType.String } token && !string.IsNullOrWhiteSpace((string?)token)
+            ? ((string?)token)!.Trim()
+            : null;
 
     public static IReadOnlyList<TemplateGroupRule> Parse(JObject? globalSettings)
     {
@@ -114,12 +126,14 @@ public sealed class TemplateGroupRuleService : IDisposable
     }
 
     /// <summary>
-    ///     Replaces the rules. Changed rules are applied right away, even if one of them already matched before.
+    ///     Replaces the rules and the optional default group. Changes are applied right away, even if one of the rules
+    ///     already matched before.
     /// </summary>
-    public void Update(IEnumerable<TemplateGroupRule>? rules)
+    public void Update(IEnumerable<TemplateGroupRule>? rules, string? defaultGroup = null)
     {
         List<TemplateGroupRule> next = (rules ?? []).Where(r => r != null && !string.IsNullOrWhiteSpace(r.Group)).ToList();
-        string signature = JsonConvert.SerializeObject(next);
+        string? fallback = string.IsNullOrWhiteSpace(defaultGroup) ? null : defaultGroup.Trim();
+        string signature = $"{JsonConvert.SerializeObject(next)}|{fallback}";
 
         lock (_gate)
         {
@@ -129,6 +143,7 @@ public sealed class TemplateGroupRuleService : IDisposable
             }
 
             _signature = signature;
+            _defaultGroup = fallback;
             _rules = next
                 .Select(r => (r, new TelemetryRule { Conditions = r.Conditions ?? [], Match = r.Match }))
                 .ToList();
@@ -150,14 +165,16 @@ public sealed class TemplateGroupRuleService : IDisposable
     }
 
     /// <summary>
-    ///     Checks the rules against the current values and activates the group of the first matching rule when it is
-    ///     another rule than the last time. Returns whether another group became active.
+    ///     Checks the rules against the current values. Without a default group the group of the first matching rule is
+    ///     activated when it is another rule than the last time; with one, the group of the first matching rule (or the
+    ///     default group when none matches) is activated whenever it differs from the active group. Returns whether
+    ///     another group became active.
     /// </summary>
     public bool Evaluate()
     {
         lock (_gate)
         {
-            if (_disposed || _rules.Count == 0)
+            if (_disposed || (_rules.Count == 0 && _defaultGroup == null))
             {
                 return false;
             }
@@ -179,13 +196,14 @@ public sealed class TemplateGroupRuleService : IDisposable
                 }
             }
 
-            if (matched == _lastIndex)
+            if (matched == _lastIndex && _defaultGroup == null)
             {
                 return false;
             }
 
             _lastIndex = matched;
-            return matched >= 0 && _templates.SetActiveGroup(_rules[matched].Rule.Group);
+            string? target = matched >= 0 ? _rules[matched].Rule.Group : _defaultGroup;
+            return target != null && _templates.SetActiveGroup(target);
         }
     }
 
@@ -200,6 +218,7 @@ public sealed class TemplateGroupRuleService : IDisposable
 
         _flags.Changed -= OnInputChanged;
         _liveSettings.Changed -= OnInputChanged;
+        _templates.Changed -= OnInputChanged;
     }
 
     private void OnInputChanged() => Evaluate();

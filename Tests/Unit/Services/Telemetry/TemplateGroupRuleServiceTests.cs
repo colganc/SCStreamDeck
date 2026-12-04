@@ -112,6 +112,36 @@ public sealed class TemplateGroupRuleServiceTests : IDisposable
     }
 
     [Fact]
+    public void DefaultGroup_IsActiveWhileNoRuleMatchesAndOverridesManualSwitches()
+    {
+        _service.Update([WhenFlag("combat", "g1")], "g2");
+        _templates.ActiveGroupName.Should().Be("Mining", "no rule matches, so the default group is active");
+
+        _flags.Set("combat", true);
+        _templates.ActiveGroupName.Should().Be("Combat");
+
+        _templates.SetActiveGroup("g2");
+        _templates.ActiveGroupName.Should().Be("Combat", "the rules decide, so a manual switch is undone");
+
+        _flags.Set("combat", false);
+        _templates.ActiveGroupName.Should().Be("Mining");
+
+        _service.Update([WhenFlag("combat", "g1")], TelemetryTemplateService.DefaultGroupId);
+        _templates.ActiveGroupName.Should().Be("Default", "the default can be the main templates");
+    }
+
+    [Fact]
+    public void DefaultGroup_WorksWithoutRulesAndIsReadFromGlobalSettings()
+    {
+        _service.ApplyGlobalSettings(JObject.Parse("""{ "templateGroupRulesDefault": "g1" }""")).Should().BeNull();
+        _templates.ActiveGroupName.Should().Be("Combat");
+
+        _service.Update([], null);
+        _templates.SetActiveGroup("g2");
+        _templates.ActiveGroupName.Should().Be("Mining", "without a default group nothing is enforced");
+    }
+
+    [Fact]
     public void ApplyGlobalSettings_ReadsTheRulesAndSkipsMalformedEntries()
     {
         JObject settings = JObject.Parse("""

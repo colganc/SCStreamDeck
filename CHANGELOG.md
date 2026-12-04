@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.10.1.0 - Patch Release
+
+### Features / Improvements
+
+- **Template group rules fallback**: the **Template group rules** section of the `Config` key has a new optional **Fallback** group (or `Default (main templates)`). With a fallback the rules decide completely: the matching rule's group, or the fallback group while no rule matches, is kept active and a manual switch with the **GROUP** setting is undone. Without one (the default) nothing changes: the active group stays as it is while no rule matches and the **GROUP** setting keeps working.
+
+---
+
 ## v1.10.0.0 - Minor Release
 
 ### Features / Improvements

@@ -233,7 +233,10 @@ Instead of switching groups by hand, rules can activate them. On the `Config` ke
 - **When**: conditions on any attribute or flag, exactly like the conditions of an `Advanced Telemetry Display` rule (`All of these (AND)` / `Any of these (OR)`). A rule without conditions always matches.
 - **Activate**: the group to activate, or `Default (main templates)`.
 
-The rules are checked in order and the first one that matches wins. Its group is activated when that rule *becomes* the matching one, not continuously, so you can still switch groups by hand with the **GROUP** setting; the rule only takes over again when the matching rule changes (for example another rule matches, or you edit the rules). While no rule matches, the active group stays as it is; end the list with a rule without conditions to fall back to a group such as `Default`.
+The rules are checked in order and the first one that matches wins. There are two operating modes, chosen by the **Fallback** (**No rule matches**) setting below the rules:
+
+- **None (keep the active group)**, the default: the winning rule's group is activated when that rule *becomes* the matching one, not continuously, so you can still switch groups by hand with the **GROUP** setting; the rule only takes over again when the matching rule changes (for example another rule matches, or you edit the rules). While no rule matches, the active group stays as it is.
+- **A group** (or `Default (main templates)`): the rules decide completely. The matching rule's group, or the fallback group while no rule matches, is kept active, so a manual switch with the **GROUP** setting is undone right away. The fallback also works with no rules at all.
 
 Examples: Rule 1 = `Flags › Combat` is `On` → `Combat`; Rule 2 = `Is Landed` is `On` → `Default`. Or one rule per ship manufacturer, testing a text attribute with `contains`.
 
