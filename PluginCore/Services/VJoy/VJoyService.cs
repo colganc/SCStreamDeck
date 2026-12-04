@@ -128,7 +128,7 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
         percent = Math.Clamp(percent, 0, 100);
 
         int value = min + (int)Math.Round((max - min) * percent / 100.0);
-        if (!driver.SetAxis(device, axis, value))
+        if (!driver.SetAxis(device, axis, value) && !(Reacquire(device) && driver.SetAxis(device, axis, value)))
         {
             Log.Warn($"[VJoy] Could not set {action}");
             return false;
@@ -162,7 +162,7 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
             return false;
         }
 
-        if (!driver.SetButton(device, button, pressed))
+        if (!driver.SetButton(device, button, pressed) && !(Reacquire(device) && driver.SetButton(device, button, pressed)))
         {
             Log.Warn($"[VJoy] Could not set button {button} on device {device}");
             return false;
@@ -170,6 +170,15 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
 
         _buttons[(device, button)] = pressed;
         return true;
+    }
+
+    // The driver can lose a device (vJoy restarted, reconfigured or taken by another app), so a failed write retries once
+    // with a fresh acquire instead of keeping a stale ownership forever.
+    private bool Reacquire(int device)
+    {
+        driver.Relinquish(device);
+        _owned.Remove(device);
+        return EnsureOwned(device);
     }
 
     private bool EnsureOwned(int device)

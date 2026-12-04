@@ -17,7 +17,6 @@ public sealed class VJoyNativeDriver : IVJoyDriver, IDisposable
     private const int StatusFree = 1;
 
     private readonly object _gate = new();
-    private bool _loadAttempted;
     private nint _library;
     private NativeFunctions? _native;
 
@@ -86,12 +85,12 @@ public sealed class VJoyNativeDriver : IVJoyDriver, IDisposable
     {
         lock (_gate)
         {
-            if (_loadAttempted)
+            // A failed load is retried on the next call: vJoy may not be installed or ready yet when the plugin starts.
+            if (_native != null)
             {
                 return _native;
             }
 
-            _loadAttempted = true;
             try
             {
                 string? path = FindLibrary();
@@ -101,8 +100,18 @@ public sealed class VJoyNativeDriver : IVJoyDriver, IDisposable
                     return null;
                 }
 
-                _library = NativeLibrary.Load(path);
-                _native = new NativeFunctions(_library);
+                nint library = NativeLibrary.Load(path);
+                try
+                {
+                    _native = new NativeFunctions(library);
+                    _library = library;
+                }
+                catch
+                {
+                    NativeLibrary.Free(library);
+                    throw;
+                }
+
                 Log.Info($"[VJoy] Loaded {path}");
             }
             catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)

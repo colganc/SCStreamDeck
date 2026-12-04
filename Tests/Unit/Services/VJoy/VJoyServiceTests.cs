@@ -32,6 +32,8 @@ public sealed class VJoyServiceTests
             return true;
         }
 
+        public int FailWrites { get; set; }
+
         public void Relinquish(int device) => Acquired.Remove(device);
 
         public bool TryGetAxisRange(int device, int axis, out int min, out int max)
@@ -43,6 +45,12 @@ public sealed class VJoyServiceTests
 
         public bool SetAxis(int device, int axis, int value)
         {
+            if (FailWrites > 0)
+            {
+                FailWrites--;
+                return false;
+            }
+
             AxisValues[axis] = value;
             return true;
         }
@@ -131,6 +139,33 @@ public sealed class VJoyServiceTests
         new VJoyService(new FakeDriver { IsAvailable = false }).Apply(Axis("set", 50)).Should().BeFalse();
         new VJoyService(new FakeDriver { CanAcquire = false }).Apply(Axis("set", 50)).Should().BeFalse();
         new VJoyService(new FakeDriver()).Apply(new VJoyAction { Target = "axis", Axis = "nope" }).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Apply_ReacquiresTheDeviceWhenAWriteFails()
+    {
+        FakeDriver driver = new();
+        VJoyService service = new(driver);
+        service.Apply(Axis("set", 50)).Should().BeTrue();
+
+        driver.FailWrites = 1;
+        service.Apply(Axis("set", 100)).Should().BeTrue();
+        driver.AxisValues[AxisX].Should().Be(32767);
+        driver.Acquired.Should().Equal(1);
+
+        driver.FailWrites = 2;
+        service.Apply(Axis("set", 0)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Apply_RetriesAcquireAfterAnEarlierFailure()
+    {
+        FakeDriver driver = new() { CanAcquire = false };
+        VJoyService service = new(driver);
+        service.Apply(Axis("set", 50)).Should().BeFalse();
+
+        driver.CanAcquire = true;
+        service.Apply(Axis("set", 50)).Should().BeTrue();
     }
 
     [Fact]

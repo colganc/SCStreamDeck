@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.10.2.0 - Patch Release
+
+### Bug Fixes
+
+- **vJoy not always working after startup**: if vJoy was not installed or ready yet when the plugin started, vJoy actions stayed broken until the plugin was restarted. The vJoy driver is now looked up again on every vJoy action, and a device that was lost (vJoy restarted or reconfigured, or taken by another application) is acquired again automatically.
+
+---
+
 ## v1.10.1.0 - Patch Release
 
 ### Features / Improvements
