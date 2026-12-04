@@ -28,8 +28,16 @@ public sealed class TelemetryPressAction
 
     [JsonIgnore] public bool IsVJoyAction => VJoy is { IsValid: true };
 
-    /// <summary>Whether the action needs neither the game nor telemetry (flags and vJoy).</summary>
-    [JsonIgnore] public bool IsLocalAction => IsFlagAction || IsVJoyAction;
+    /// <summary>
+    ///     A web page to open instead of running a Star Citizen action; may contain {ship}, {class} and
+    ///     {manufacturer} (empty without a ship).
+    /// </summary>
+    [JsonProperty("url")] public string? Url { get; set; }
+
+    [JsonIgnore] public bool IsUrlAction => !string.IsNullOrWhiteSpace(Url);
+
+    /// <summary>Whether the action needs neither the game nor telemetry (flags, vJoy and web pages).</summary>
+    [JsonIgnore] public bool IsLocalAction => IsFlagAction || IsVJoyAction || IsUrlAction;
 
     /// <summary>Wait this many milliseconds before running this action.</summary>
     [JsonProperty("delayMs")] public int? DelayMs { get; set; }
@@ -252,12 +260,6 @@ public sealed class TelemetryDisplaySettings
 
     /// <summary>Distance key: the longest time the alert is shown, in seconds. Empty = 30.</summary>
     [JsonProperty("alertSeconds")] public int? AlertSeconds { get; set; }
-
-    /// <summary>Web Link key: the address to open; may contain {ship}, {class} and {manufacturer}.</summary>
-    [JsonProperty("url")] public string? Url { get; set; }
-
-    /// <summary>Web Link key: look and press actions while the telemetry reports a ship.</summary>
-    [JsonProperty("availableRule")] public TelemetryRule AvailableRule { get; set; } = new();
 
     [JsonIgnore]
     public TimeSpan AlertDuration =>

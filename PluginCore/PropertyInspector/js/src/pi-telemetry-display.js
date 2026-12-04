@@ -21,9 +21,6 @@
   const DISTANCE = globalThis.SCPI_TELEMETRY_DISTANCE === true;
   const TRAVEL = globalThis.SCPI_TELEMETRY_TRAVEL === true || DISTANCE;
 
-  // Web Link page: no attribute picker; two looks (available / default) and the address to open (set by WebLink.html).
-  const WEB = globalThis.SCPI_TELEMETRY_WEB === true;
-
   // Setting pages (select / decrease / increase): no attribute picker; rules can test the settings (set by Setting.html).
   const SETTING = globalThis.SCPI_TELEMETRY_SETTING === true;
 
@@ -43,7 +40,6 @@
     templates: [],
     flags: [],
     defaultRule: {op: 'always'},
-    availableRule: {op: 'always'},
     startRule: {op: 'always'},
     runningRule: {op: 'always'},
     stoppedRule: {op: 'always'},
@@ -157,9 +153,6 @@
     save('defaultRule', state.defaultRule);
     if (TRAVEL) {
       TRAVEL_LOOKS.forEach((s) => save(s.key, state[s.key]));
-    }
-    if (WEB) {
-      save('availableRule', state.availableRule);
     }
     if (DECEL) {
       DECEL_STATES.forEach((s) => save(s.key, state[s.key]));
@@ -305,11 +298,6 @@
     save('alertSeconds', Number.isFinite(parsed) ? Math.min(600, Math.max(1, parsed)) : null);
   });
 
-  const urlInput = document.getElementById('urlInput');
-  urlInput?.addEventListener('input', () => {
-    save('url', urlInput.value.trim() || null);
-  });
-
   const decimalsInput = document.getElementById('decimalsInput');
   decimalsInput?.addEventListener('input', () => {
     const parsed = parseInt(decimalsInput.value, 10);
@@ -375,19 +363,6 @@
 
   function renderRules() {
     const list = document.getElementById('rulesList');
-    if (WEB) {
-      const hint = 'Use {ship}, {class}, {manufacturer}, {label} or {value:attribute.path}; \\n starts a new line. Empty = ';
-      [
-        {key: 'availableRule', id: 'available', title: 'Available (a ship is reported; pressing opens the address)', placeholder: '{label}\\n{ship}'},
-        {key: 'defaultRule', id: 'default', title: 'Default (no ship)', placeholder: '{label}'}
-      ].forEach((s) => {
-        document.getElementById(s.key)?.replaceChildren(renderRuleCard(state[s.key], -1, true, {
-          id: s.id, title: s.title, placeholder: s.placeholder, hint: hint + s.placeholder + '.'
-        }));
-      });
-      return;
-    }
-
     if (TRAVEL) {
       const looks = TRAVEL_LOOKS.map((s) => ({s, host: document.getElementById(s.key)}));
       if (!list || looks.some((l) => !l.host)) {
@@ -651,12 +626,14 @@
       line.appendChild(header);
       const isFlag = action.flag !== undefined && action.flag !== null;
       const isVJoy = !!action.vjoy;
-      const currentKind = isVJoy ? 'vjoy' : isFlag ? 'flag' : 'function';
-      line.appendChild(selectInput([['function', 'Star Citizen action'], ['flag', 'Flag'], ['vjoy', 'vJoy']], currentKind, (kind) => {
+      const isUrl = action.url !== undefined && action.url !== null;
+      const currentKind = isVJoy ? 'vjoy' : isFlag ? 'flag' : isUrl ? 'url' : 'function';
+      line.appendChild(selectInput([['function', 'Star Citizen action'], ['flag', 'Flag'], ['vjoy', 'vJoy'], ['url', 'Open URL']], currentKind, (kind) => {
         action.function = null;
         action.flag = kind === 'flag' ? '' : null;
         action.flagMode = kind === 'flag' ? 'toggle' : null;
         action.vjoy = kind === 'vjoy' ? defaultVJoy() : null;
+        action.url = kind === 'url' ? '' : null;
         saveRules();
         renderRules();
       }));
@@ -664,7 +641,9 @@
         ? renderVJoyAction(action.vjoy)
         : isFlag
           ? renderFlagAction(action)
-          : renderFunctionPicker(action, `${idPrefix}-action-${index}`, () => saveRules(), false));
+          : isUrl
+            ? renderUrlAction(action)
+            : renderFunctionPicker(action, `${idPrefix}-action-${index}`, () => saveRules(), false));
       wrap.appendChild(line);
     });
 
@@ -679,7 +658,7 @@
 
     wrap.appendChild(el('span', {
       class: 'pi-rule__hint',
-      text: 'Actions run in order when the key is pressed (a single action without delay can be held). Flag and vJoy actions also work without telemetry.'
+      text: 'Actions run in order when the key is pressed (a single action without delay can be held). Flag, vJoy and Open URL actions also work without telemetry.'
     }));
 
     return wrap;
@@ -745,6 +724,22 @@
     ]));
 
     return wrap;
+  }
+
+  // An action that opens a web page in the default browser; works with or without a ship.
+  function renderUrlAction(action) {
+    return el('div', {class: 'pi-rule__actions-list'}, [
+      el('div', {class: 'pi-rule__condition-row'}, [
+        textInput(action.url, 'https://starcitizen.tools/{ship}', (v) => {
+          action.url = v.trim();
+          saveRules();
+        })
+      ]),
+      el('span', {
+        class: 'pi-rule__hint',
+        text: 'Can contain {ship}, {class} and {manufacturer} of your ship (empty without a ship; encoded for you). Only http and https addresses are opened; no scheme means https.'
+      })
+    ]);
   }
 
   // An action that switches a flag on or off, or toggles it.
@@ -952,18 +947,6 @@
     }
   });
   useSetting('deceleration', (v) => showDeceleration(v));
-  if (WEB) {
-    useSetting('url', (v) => {
-      if (urlInput) {
-        urlInput.value = typeof v === 'string' ? v : '';
-      }
-    });
-    useSetting('availableRule', (v) => {
-      state.availableRule = v && typeof v === 'object' ? v : {op: 'always'};
-      state.availableRule.op = 'always';
-      renderRules();
-    });
-  }
   if (DISTANCE) {
     useSetting('alertSeconds', (v) => {
       if (alertSecondsInput) {

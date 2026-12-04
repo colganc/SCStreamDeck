@@ -129,7 +129,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             IReadOnlyList<TelemetryPressAction> actions = (pressRule ?? match.Rule).GetPressActions();
             if (!match.HasData)
             {
-                // Without telemetry only flags and vJoy can change; Star Citizen actions need the game.
+                // Without telemetry only flags, vJoy and web pages work; Star Citizen actions need the game.
                 actions = actions.Where(a => a.IsLocalAction).ToList();
             }
 
@@ -217,6 +217,12 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                 if (action.IsVJoyAction)
                 {
                     await _vjoy.RunAsync(action.VJoy!, token).ConfigureAwait(false);
+                    continue;
+                }
+
+                if (action.IsUrlAction)
+                {
+                    WebLinkAction.Open(action.Url, _telemetry.Snapshot);
                     continue;
                 }
 

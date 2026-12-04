@@ -15,6 +15,18 @@ Notes:
 
 ---
 
+## v1.11.0.0 - Minor Release
+
+### Features / Improvements
+
+- **Open URL press action**: on `Advanced Telemetry Display` (and the other keys with a Press list) a press action can now open a web page in your browser (a new tab when a window is already open). The address can contain `{ship}`, `{class}` and `{manufacturer}`; they are empty when you are not in a ship, so the action also works outside of a ship (and without telemetry). Only `http` / `https` addresses are opened.
+
+### Breaking Changes
+
+- **The Web Link key was removed**: use an `Open URL` action on `Advanced Telemetry Display` instead. Existing `Web Link` keys have to be replaced; to keep the old behavior, give the rule a condition on the ship's name.
+
+---
+
 ## v1.10.3.0 - Patch Release
 
 ### Features / Improvements

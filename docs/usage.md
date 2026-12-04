@@ -69,7 +69,7 @@ It has the same text, image, color, flash, sound and press-action options as `Te
 3. Add a Rule and build its **When** part: choose `All of these (AND)` or `Any of these (OR)`, then add conditions. Each condition has its own attribute, operator and value (for example `Is Landed` is `On`, `Hydrogen Fuel` is less than `20`).
 4. In a rule's Text you can print any attribute with `{value:attribute.path}`, for example `REFUEL\n{value:vehicle.state.flight.instruments.hydrogen_fuel}`.
 5. Rules are checked in order and the first one that matches wins. A condition on an attribute that has no data (for example ship values while you are on foot) is false, so such a rule does not match. The Default section applies when no rule matches.
-6. Each rule (and the Default section) has a **Press** list: add one or more actions, optionally with a delay in ms before each one. When you press the key, the actions of the rule that is active at that moment run in order. A single action without a delay behaves like `Adaptive Key` (it is held while you hold the key); with several actions or a delay, each step is a short tap. Pressing again while a sequence is still running is ignored. An action can also switch a [flag](#flags) or change a [vJoy device](#vjoy-actions) instead of running a Star Citizen action.
+6. Each rule (and the Default section) has a **Press** list: add one or more actions, optionally with a delay in ms before each one. When you press the key, the actions of the rule that is active at that moment run in order. A single action without a delay behaves like `Adaptive Key` (it is held while you hold the key); with several actions or a delay, each step is a short tap. Pressing again while a sequence is still running is ignored. An action can also switch a [flag](#flags), change a [vJoy device](#vjoy-actions) or [open a web page](#open-url-actions) instead of running a Star Citizen action.
 7. A rule can also switch [flags](#flags) when it becomes active (**Sets flags**), and its conditions can test them.
 
 Example toggle on one key: Rule 1 = `Gear` is `Deployed` shows "Gear DOWN" and presses the landing gear action; the Default section shows "Gear UP" and presses the same action, so the key always shows and does the right thing.
@@ -86,6 +86,14 @@ In the **Press** list of a rule, change the action type from `Star Citizen actio
 - **Button** (1-128): `Pulse` (short press), `Hold while pressed` (only held when it is the single action without delay, otherwise a short press), `Toggle`, `Set on` or `Set off`.
 
 vJoy actions can be mixed with other actions and delays in one list and work without telemetry. The device is taken over when first used and stays with the plugin until Stream Deck stops it; in Star Citizen, bind the vJoy device in the controls menu. If the driver is missing or the device, axis or button is not enabled, nothing happens and the reason is written to the plugin log.
+
+### Open URL actions
+
+A press action can open a web page in your default browser (a new tab when a browser window is already open), for example the wiki page of the ship you are flying.
+
+In the **Press** list of a rule, change the action type to `Open URL` and fill in the address, for example `https://starcitizen.tools/{ship}`. The address can contain `{ship}` (the name of your ship, for example `Gladius`), `{class}` (its class name, for example `AEGS_Gladius`) and `{manufacturer}` (for example `Aegis Dynamics`); they are percent-encoded for you. Without a ship (or without telemetry) the tokens are empty, so `https://starcitizen.tools/{ship}` opens `https://starcitizen.tools/`. Only `http` and `https` addresses are opened (an address without a scheme gets `https://`).
+
+Open URL actions can be mixed with other actions and delays in one list and work without telemetry. To open a page only in a ship, give the rule a condition on the ship's name.
 
 ### Calculated attributes
 
@@ -187,17 +195,6 @@ Use `Distance` to get an alert at the moment you have to start braking in order 
 4. Texts can use `{state}`, `{distance}` (travelled), `{remaining}` (to the target), `{target}`, `{brake}` (the distance needed to stop now, `—` without an estimate), `{label}` and `{value:attribute.path}`. Conditions can test `Distance › State` (Off, Running, Alert), `Distance travelled (m)`, `Distance remaining (m)` and `Target distance (m)`, besides any telemetry attribute.
 
 The state is shared by all `Distance` keys. The key needs the game's telemetry server to be enabled.
-
-## Web Link Key
-
-Use `Web Link` to open a web page in your browser with one press, for example the wiki page of the ship you are flying.
-
-1. Drag `Web Link` onto a key and fill in the **Address**, for example `https://starcitizen.tools/{ship}`. A browser window that is already open gets a new tab; otherwise the default browser starts.
-2. The address and the texts can contain `{ship}` (the name of your ship, for example `Gladius`), `{class}` (its class name, for example `AEGS_Gladius`) and `{manufacturer}` (for example `Aegis Dynamics`). In the address they are percent-encoded for you. Texts can also use `{label}` and `{value:attribute.path}`.
-3. The key has two looks, each with its own text, image, colors, **format template**, flash, sound and extra press actions: **Available** (the game reports a ship; default text `{label}\n{ship}`; pressing opens the address) and **Default** (no ship; default text `{label}`; pressing opens nothing).
-4. Only `http` and `https` addresses are opened (an address without a scheme gets `https://`).
-
-The key needs the game's telemetry server to be enabled; the ship comes from the vehicle data it reports.
 
 ## Config Key and format templates
 

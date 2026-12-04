@@ -128,21 +128,6 @@
     },
     {
       "Icon": "Images/icon",
-      "Name": "Web Link",
-      "States": [
-        {
-          "Image": "PropertyInspector/svg/key",
-          "TitleAlignment": "middle",
-          "FontSize": 12
-        }
-      ],
-      "SupportedInMultiActions": false,
-      "Tooltip": "Opens a web page in the browser; the address and the text can contain the name, class and manufacturer of your ship; has Available and Default looks",
-      "UUID": "com.jarex985.scstreamdeck.weblink",
-      "PropertyInspectorPath": "PropertyInspector/Keys/WebLink.html"
-    },
-    {
-      "Icon": "Images/icon",
       "Name": "Telemetry Debug",
       "States": [
         {
@@ -241,7 +226,7 @@
   "Description": "Plugin that provides bindable actions for Star Citizen via Stream Deck.\nThis Plugin is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®,Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.",
   "Icon": "Images/pluginIcon",
   "URL": "https://github.com/Jarex985/SCStreamDeck",
-  "Version": "1.10.3.0",
+  "Version": "1.11.0.0",
   "CodePath": "com.jarex985.scstreamdeck.exe",
   "Category": "Star Citizen Stream Deck",
   "CategoryIcon": "Images/categoryIcon",
