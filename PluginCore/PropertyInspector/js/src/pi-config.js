@@ -479,16 +479,6 @@
   useDefaultGroup();
 
   SCPI?.util?.onDocumentReady?.(() => {
-    document.getElementById('resetUec')?.addEventListener('click', () => {
-      SCPI?.bus?.send?.('resetUec');
-      const status = document.getElementById('resetUecStatus');
-      if (status) {
-        status.textContent = 'UEC count reset.';
-        setTimeout(() => {
-          status.textContent = '';
-        }, 3000);
-      }
-    });
     renderFlags();
     renderTemplates();
     renderGroups();

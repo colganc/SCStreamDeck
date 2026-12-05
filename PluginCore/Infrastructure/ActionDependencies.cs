@@ -39,8 +39,7 @@ internal static class ActionDependencies
         ServiceLocator.GetService<TelemetryTemplateService>(),
         ServiceLocator.GetService<TelemetryFlagService>(),
         ServiceLocator.GetService<TemplateGroupRuleService>(),
-        ServiceLocator.GetService<ITelemetrySchemaProvider>(),
-        ServiceLocator.GetService<UecSessionTracker>());
+        ServiceLocator.GetService<ITelemetrySchemaProvider>());
 
     public static TelemetryDebugKeyDependencies ForTelemetryDebugKey() => new(
         ServiceLocator.GetService<TelemetryService>(),
@@ -53,8 +52,7 @@ internal sealed record ConfigKeyDependencies(
     TelemetryTemplateService Templates,
     TelemetryFlagService Flags,
     TemplateGroupRuleService GroupRules,
-    ITelemetrySchemaProvider Schemas,
-    UecSessionTracker Uec);
+    ITelemetrySchemaProvider Schemas);
 
 internal sealed record TelemetryKeyDependencies(
     TelemetryService Telemetry,

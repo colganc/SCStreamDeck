@@ -24,11 +24,12 @@ public enum LiveSettingAction
 ///     starts recording a run (when none is in progress). Keys with the same set name (<c>SetName</c>) work
 ///     together; the Select key of a set can limit the settings the set cycles through (<c>SettingIds</c>). The GROUP
 ///     setting is an action on the template groups: Decrease and Increase activate the previous / next group (the
-///     main templates come before the first group), and the Select key shows the name of the active group.
+///     main templates come before the first group), and the Select key shows the name of the active group. The UEC
+///     setting shows the UEC earned or lost this session; Decrease and Increase restart that count.
 /// </summary>
 public sealed class LiveSettingEvaluator(
     LiveSettingsService settings, LiveSettingAction action, DecelerationProfileService? profiles = null,
-    TelemetryTemplateService? templates = null)
+    TelemetryTemplateService? templates = null, UecSessionTracker? uec = null)
     : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
 {
     private volatile string _set = string.Empty;
@@ -54,6 +55,10 @@ public sealed class LiveSettingEvaluator(
                 else if (selectedId == LiveSettingsService.TemplateGroupId)
                 {
                     templates?.SelectGroup(increase ? 1 : -1);
+                }
+                else if (selectedId == LiveSettingsService.UecId)
+                {
+                    uec?.Reset();
                 }
                 else
                 {
@@ -118,6 +123,7 @@ public sealed class LiveSettingEvaluator(
         {
             LiveSettingsService.DecelId => RunsText(snapshot),
             LiveSettingsService.TemplateGroupId => templates?.ActiveGroupName ?? TelemetryTemplateService.DefaultGroupName,
+            LiveSettingsService.UecId => UecChangeText(snapshot),
             _ => selected.Format(value)
         };
         string stepText = LiveSettingDefinition.FormatAmount(selected.Step, selected.Unit);
@@ -145,6 +151,13 @@ public sealed class LiveSettingEvaluator(
     // The DECEL setting shows how many runs are saved for the current ship and master mode, like the Deceleration key.
     private string RunsText(TelemetrySnapshot? snapshot) =>
         $"{profiles?.RunCount(DecelerationProfileService.ShipKey(snapshot)) ?? 0} RUNS";
+
+    // The UEC setting shows what was earned or lost this session (accounting style), as {uec_change} does.
+    private static string UecChangeText(TelemetrySnapshot? snapshot) =>
+        snapshot != null && snapshot.TryGetValue(TelemetryCalculatedAttributes.UecChangePath, out TelemetryValue change) &&
+        change.Kind == TelemetryValueKind.Number
+            ? TelemetryTextFormatter.FormatAccounting((long)change.Number)
+            : TelemetryTextFormatter.NoDataText;
 
     private static TelemetryValue Number(double value) => new(TelemetryValueKind.Number, value);
 }

@@ -17,4 +17,5 @@ public sealed class SettingSelectKey(SDConnection connection, InitialPayload pay
         new LiveSettingEvaluator(
             ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Select,
             ServiceLocator.GetService<DecelerationProfileService>(),
-            ServiceLocator.GetService<TelemetryTemplateService>()));
+            ServiceLocator.GetService<TelemetryTemplateService>(),
+            ServiceLocator.GetService<UecSessionTracker>()));

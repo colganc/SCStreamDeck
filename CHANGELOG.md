@@ -15,6 +15,18 @@ Notes:
 
 ---
 
+## v1.12.1.0 - Patch Release
+
+### Features / Improvements
+
+- **UEC setting on the Setting keys**: `Setting Select` can now select **UEC**, which shows the UEC earned or lost this session; `Setting Decrease` and `Setting Increase` (**RESET**) restart the count.
+
+### Changes
+
+- The **Reset UEC count** button of v1.12.0.0 in the `Config` key's Property Inspector was removed; use the UEC setting or the `Reset UEC count` press action instead.
+
+---
+
 ## v1.12.0.0 - Minor Release
 
 ### Features / Improvements

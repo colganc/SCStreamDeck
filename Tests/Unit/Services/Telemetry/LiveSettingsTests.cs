@@ -38,7 +38,7 @@ public sealed class LiveSettingsTests : IDisposable
     public void Names_FitOnAKey()
     {
         LiveSettingsService.Definitions.Select(d => d.Name).Should()
-            .Equal("RADAR", "H-FUEL", "Q-FUEL", "O-SPD", "D-SPD", "DIST", "DECEL", "SOUNDS", "GROUP").And.OnlyContain(n => n.Length <= 6);
+            .Equal("RADAR", "H-FUEL", "Q-FUEL", "O-SPD", "D-SPD", "DIST", "DECEL", "SOUNDS", "GROUP", "UEC").And.OnlyContain(n => n.Length <= 6);
     }
 
     [Fact]
@@ -181,6 +181,49 @@ public sealed class LiveSettingsTests : IDisposable
         Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Select)).Text.Should().Be("DECEL\n0 RUNS");
         Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Decrease)).Text.Should().Be("CLEAR");
         Evaluate(new LiveSettingEvaluator(service, LiveSettingAction.Increase)).Text.Should().Be("REC");
+    }
+
+    [Fact]
+    public void Uec_SelectShowsTheSessionChangeAndDecreaseAndIncreaseResetTheCount()
+    {
+        LiveSettingsService service = NewService();
+        UecSessionTracker tracker = new();
+        DateTime now = DateTime.UtcNow;
+        while (service.Selected.Id != LiveSettingsService.UecId)
+        {
+            service.SelectNext();
+        }
+
+        LiveSettingEvaluator select = new(service, LiveSettingAction.Select, uec: tracker);
+        LiveSettingEvaluator decrease = new(service, LiveSettingAction.Decrease, uec: tracker);
+        LiveSettingEvaluator increase = new(service, LiveSettingAction.Increase, uec: tracker);
+
+        TelemetryEvaluation Shown(long balance, int seconds)
+        {
+            TelemetrySnapshot telemetry = new(new Dictionary<string, IReadOnlyDictionary<string, TelemetryValue>>
+            {
+                ["actor"] = new Dictionary<string, TelemetryValue>
+                {
+                    [UecSessionTracker.BalancePath] = new(TelemetryValueKind.Number, balance, IsInteger: true)
+                }
+            });
+            TelemetrySnapshot snapshot = TelemetryCalculatedAttributes.Overlay(
+                telemetry, null, tracker.Observe(telemetry, now.AddSeconds(seconds))?.Change);
+            return select.Evaluate(new TelemetryDisplaySettings(), snapshot, TelemetrySchema.Bundled, now.AddSeconds(seconds));
+        }
+
+        Shown(1_000, 0).Text.Should().Be("UEC\n0");
+        Shown(3_500, 1).Text.Should().Be("UEC\n2.5k");
+        Evaluate(decrease).Text.Should().Be("RESET");
+        Evaluate(increase).Text.Should().Be("RESET");
+        Evaluate(select).Text.Should().Be("UEC\n—");
+
+        decrease.OnKeyPressed();
+        Shown(3_500, 2).Text.Should().Be("UEC\n0");
+        Shown(3_000, 3).Text.Should().Be("UEC\n(500)");
+
+        increase.OnKeyPressed();
+        Shown(3_000, 4).Text.Should().Be("UEC\n0");
     }
 
     [Fact]

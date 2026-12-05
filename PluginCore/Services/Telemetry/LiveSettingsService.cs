@@ -43,7 +43,8 @@ public sealed record LiveSettingDefinition(
 ///     as low), whether rule sounds play, and which of them each set of Setting keys currently changes (the keys of
 ///     a set share a name; the default set has none). Names are at most
 ///     6 characters so they fit on a key. DECEL is an action: Decrease clears the recorded deceleration runs of the
-///     current ship, Increase starts recording a run.
+///     current ship, Increase starts recording a run. UEC is an action too: Decrease and Increase both restart the
+///     UEC session count.
 ///     The values and the setting each set has selected are global and kept in a file outside the plugin folder,
 ///     which Stream Deck replaces when the plugin is installed again; every set is back at its selected setting
 ///     when the plugin starts.
@@ -59,6 +60,7 @@ public sealed class LiveSettingsService
     public const string DecelId = "decel";
     public const string SoundsId = "sounds";
     public const string TemplateGroupId = "template_group";
+    public const string UecId = "uec";
     public const string BackupFileName = "live-settings.json";
 
     /// <summary>Prefix of the pseudo attributes rules can test (<c>setting.radar</c>, ...).</summary>
@@ -80,7 +82,8 @@ public sealed class LiveSettingsService
         new(DistanceId, "DIST", "km", DefaultDistanceKm, 5, 100, 5),
         new(DecelId, "DECEL", string.Empty, 0, 0, 0, 1, OffLabel: "CLEAR", OnLabel: "REC", IsAction: true),
         new(SoundsId, "SOUNDS", string.Empty, 1, 0, 1, 1, IsToggle: true),
-        new(TemplateGroupId, "GROUP", string.Empty, 0, 0, 0, 1, OffLabel: "PREV", OnLabel: "NEXT", IsAction: true)
+        new(TemplateGroupId, "GROUP", string.Empty, 0, 0, 0, 1, OffLabel: "PREV", OnLabel: "NEXT", IsAction: true),
+        new(UecId, "UEC", string.Empty, 0, 0, 0, 1, OffLabel: "RESET", OnLabel: "RESET", IsAction: true)
     ];
 
     private readonly object _gate = new();

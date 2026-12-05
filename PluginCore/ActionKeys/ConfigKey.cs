@@ -12,8 +12,8 @@ namespace SCStreamDeck.ActionKeys;
 
 /// <summary>
 ///     Holds the settings shared by the telemetry keys: the flags rules can set and test, and the format templates
-///     (colors, image, flash) rules can use, plus the reset of the UEC session count. Everything is edited in this
-///     key's property inspector; the key itself does nothing when pressed.
+///     (colors, image, flash) rules can use. Everything is edited in this key's property inspector; the key itself
+///     does nothing when pressed.
 /// </summary>
 [SuppressMessage("ReSharper", "UnusedType.Global", Justification = "Stream Deck action instantiated via SDK reflection")]
 [PluginActionId("com.jarex985.scstreamdeck.config")]
@@ -23,7 +23,6 @@ public sealed class ConfigKey : KeyAndEncoderBase
     private readonly TelemetryFlagService _flags;
     private readonly TemplateGroupRuleService _groupRules;
     private readonly ITelemetrySchemaProvider _schemas;
-    private readonly UecSessionTracker _uec;
 
     [ExcludeFromCodeCoverage]
     public ConfigKey(SDConnection connection, InitialPayload payload) : base(connection, payload)
@@ -33,7 +32,6 @@ public sealed class ConfigKey : KeyAndEncoderBase
         _flags = deps.Flags;
         _groupRules = deps.GroupRules;
         _schemas = deps.Schemas;
-        _uec = deps.Uec;
 
         Connection.OnPropertyInspectorDidAppear += OnPropertyInspectorDidAppear;
         Connection.OnSendToPlugin += OnSendToPlugin;
@@ -120,19 +118,10 @@ public sealed class ConfigKey : KeyAndEncoderBase
     private void OnSendToPlugin(object? sender, SDEventReceivedEventArgs<SendToPlugin> e)
     {
         JObject? payload = e.Event?.Payload;
-        if (payload == null || !payload.TryGetValue("event", out JToken? eventName))
+        if (payload != null && payload.TryGetValue("event", out JToken? eventName) &&
+            eventName.ToString() == "propertyInspectorConnected")
         {
-            return;
-        }
-
-        switch (eventName.ToString())
-        {
-            case "propertyInspectorConnected":
-                SendFieldsToPropertyInspector();
-                break;
-            case "resetUec":
-                _uec.Reset();
-                break;
+            SendFieldsToPropertyInspector();
         }
     }
 
