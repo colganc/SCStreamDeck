@@ -33,6 +33,7 @@
     fieldPath: '',
     label: '',
     decimals: null,
+    abbreviate: false,
     rules: [],
     templates: [],
     flags: [],
@@ -295,6 +296,12 @@
     const parsed = parseInt(decimalsInput.value, 10);
     state.decimals = Number.isFinite(parsed) ? Math.min(4, Math.max(0, parsed)) : null;
     save('decimals', state.decimals);
+  });
+
+  const abbreviateInput = document.getElementById('abbreviateInput');
+  abbreviateInput?.addEventListener('change', () => {
+    state.abbreviate = abbreviateInput.checked;
+    save('abbreviate', state.abbreviate);
   });
 
   // Deceleration options: window, output, rounding steps and unit suffix.
@@ -963,6 +970,12 @@
     state.decimals = Number.isFinite(v) ? v : null;
     if (decimalsInput) {
       decimalsInput.value = state.decimals === null ? '' : String(state.decimals);
+    }
+  });
+  useSetting('abbreviate', (v) => {
+    state.abbreviate = v === true;
+    if (abbreviateInput) {
+      abbreviateInput.checked = state.abbreviate;
     }
   });
   useSetting('rules', (v) => {

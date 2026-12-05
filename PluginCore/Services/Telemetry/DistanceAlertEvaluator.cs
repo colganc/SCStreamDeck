@@ -97,7 +97,7 @@ public sealed class DistanceAlertEvaluator(DistanceAlertTracker tracker)
         };
         string text = TelemetryTextFormatter.Apply(
             template, label, remaining,
-            path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals),
+            path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate),
             tokens);
 
         return new TelemetryEvaluation(match, text, Disabled: disabled);

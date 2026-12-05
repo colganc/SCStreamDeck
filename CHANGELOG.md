@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.12.2.0 - Patch Release
+
+### Features / Improvements
+
+- **Abbreviate option** on `Telemetry Display` and `Advanced Telemetry Display`: shortens numbers from 1,000 on with `k`, `m` and `b` (100,000 becomes `100k`, 100,000,000 becomes `100m`). Decimals then limits the decimals of the shortened number.
+
+---
+
 ## v1.12.1.0 - Patch Release
 
 ### Features / Improvements

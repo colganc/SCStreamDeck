@@ -46,7 +46,7 @@ Basic flow:
 
 1. Drag `Telemetry Display` onto a Stream Deck key and open the Property Inspector.
 2. Search and select the attribute to show (for example `Actor Vitals › Pressure`). Gauges (health, oxygen, ...) also offer a `percent` value.
-3. (Optional) Set a Label (used for `{label}`) and the number of Decimals.
+3. (Optional) Set a Label (used for `{label}`) and the number of Decimals. Tick **Abbreviate** to shorten big numbers with `k`, `m` and `b` (`100,000` becomes `100k`, `100,000,000` becomes `100m`); Decimals then limits the decimals of the shortened number.
 4. Add Rules. The first rule whose condition matches wins:
     - Numbers: is less than / at most / greater than / at least / between / equals / does not equal
     - On/Off values and enums (for example `Locomotion`): is / is not

@@ -10,7 +10,12 @@ public static partial class TelemetryTextFormatter
 
     private const int MaxDecimals = 4;
 
-    public static string FormatValue(TelemetryValue? value, int? decimals)
+    /// <summary>
+    ///     Formats a value for display. With <paramref name="abbreviate" /> numbers from 1,000 on get an order of
+    ///     magnitude suffix (100,000 is 100k, 100,000,000 is 100m); <paramref name="decimals" /> then caps the
+    ///     decimals of the abbreviated number.
+    /// </summary>
+    public static string FormatValue(TelemetryValue? value, int? decimals, bool abbreviate = false)
     {
         if (value is not { } v)
         {
@@ -20,6 +25,11 @@ public static partial class TelemetryTextFormatter
         if (v.Kind != TelemetryValueKind.Number)
         {
             return v.DisplayText;
+        }
+
+        if (abbreviate && double.IsFinite(v.Number) && Math.Abs(v.Number) is >= 1_000 and < 1e27)
+        {
+            return FormatCompact((decimal)v.Number, decimals is { } max ? Math.Clamp(max, 0, MaxDecimals) : null);
         }
 
         int digits = decimals is { } d ? Math.Clamp(d, 0, MaxDecimals) : v.IsInteger ? 0 : 1;
@@ -54,8 +64,9 @@ public static partial class TelemetryTextFormatter
     /// <summary>
     ///     Keeps big amounts short for the small key: 999, 1.5k (up to one decimal), 1.25m and 1.25b (up to two
     ///     decimals). Trailing zeros are dropped and rounding that reaches the next unit moves up (999,999 is 1m).
+    ///     <paramref name="maxDecimals" /> replaces those decimal limits.
     /// </summary>
-    public static string FormatCompact(decimal amount)
+    public static string FormatCompact(decimal amount, int? maxDecimals = null)
     {
         decimal magnitude = Math.Abs(amount);
         string sign = amount < 0 ? "-" : string.Empty;
@@ -64,7 +75,10 @@ public static partial class TelemetryTextFormatter
             return sign + magnitude.ToString("N0", CultureInfo.CurrentCulture);
         }
 
-        (decimal Divisor, string Suffix, int Decimals)[] units = [(1_000m, "k", 1), (1_000_000m, "m", 2), (1_000_000_000m, "b", 2)];
+        (decimal Divisor, string Suffix, int Decimals)[] units =
+        [
+            (1_000m, "k", maxDecimals ?? 1), (1_000_000m, "m", maxDecimals ?? 2), (1_000_000_000m, "b", maxDecimals ?? 2)
+        ];
         int index = 0;
         while (index < units.Length - 1 && magnitude >= units[index + 1].Divisor)
         {
@@ -78,7 +92,8 @@ public static partial class TelemetryTextFormatter
             scaled = Math.Round(magnitude / units[index].Divisor, units[index].Decimals, MidpointRounding.AwayFromZero);
         }
 
-        string digits = scaled.ToString(units[index].Decimals == 1 ? "0.#" : "0.##", CultureInfo.CurrentCulture);
+        int decimals = units[index].Decimals;
+        string digits = scaled.ToString(decimals == 0 ? "0" : $"0.{new string('#', decimals)}", CultureInfo.CurrentCulture);
         return sign + digits + units[index].Suffix;
     }
 

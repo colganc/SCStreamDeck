@@ -137,7 +137,7 @@ public sealed class LiveSettingEvaluator(
         };
         string text = TelemetryTextFormatter.Apply(
             template, label, valueText,
-            path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals), tokens);
+            path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate), tokens);
 
         return new TelemetryEvaluation(match, text);
     }

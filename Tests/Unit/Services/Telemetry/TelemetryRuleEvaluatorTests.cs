@@ -253,6 +253,22 @@ public sealed class TelemetryTextFormatterTests
         text.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData(100_000, null, "100k")]
+    [InlineData(100_000_000, null, "100m")]
+    [InlineData(1_500_000, null, "1.5m")]
+    [InlineData(1_234_567, 1, "1.2m")]
+    [InlineData(1_234_567_890, null, "1.23b")]
+    [InlineData(999_999, null, "1m")]
+    [InlineData(-250_000, null, "-250k")]
+    [InlineData(999, null, "999")]
+    public void FormatValue_AbbreviatesWithOrderOfMagnitudeSuffix(double number, int? decimals, string expected)
+    {
+        TelemetryValue value = new(TelemetryValueKind.Number, number, IsInteger: true);
+
+        TelemetryTextFormatter.FormatValue(value, decimals, abbreviate: true).Should().Be(expected);
+    }
+
     [Fact]
     public void FormatValue_WithoutData_ShowsPlaceholder() =>
         TelemetryTextFormatter.FormatValue(null, null).Should().Be(TelemetryTextFormatter.NoDataText);

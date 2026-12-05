@@ -230,6 +230,9 @@ public sealed class TelemetryDisplaySettings
 
     [JsonProperty("decimals")] public int? Decimals { get; set; }
 
+    /// <summary>Shows numbers from 1,000 on with an order of magnitude suffix (100,000 is 100k, 100,000,000 is 100m).</summary>
+    [JsonProperty("abbreviate")] public bool Abbreviate { get; set; }
+
     /// <summary>Evaluated in order; the first matching rule wins.</summary>
     [JsonProperty("rules")] public List<TelemetryRule> Rules { get; set; } = [];
 

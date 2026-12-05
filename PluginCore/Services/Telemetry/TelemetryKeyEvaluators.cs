@@ -163,13 +163,13 @@ public sealed class DecelerationEvaluator(DecelerationProfileService? profiles =
             string stateTemplate = string.IsNullOrEmpty(state.Rule.Text) ? state.DefaultText : state.Rule.Text;
             return new TelemetryEvaluation(
                 new TelemetryRuleMatch(state.Rule, display.Rules.Count + state.IndexOffset, true),
-                TelemetryTextFormatter.Apply(stateTemplate, label, state.Tokens["speed"], path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals), tokens),
+                TelemetryTextFormatter.Apply(stateTemplate, label, state.Tokens["speed"], path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate), tokens),
                 PressRule: match.Rule);
         }
 
         return new TelemetryEvaluation(
             match,
-            TelemetryTextFormatter.Apply(template, label, value, path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals), tokens));
+            TelemetryTextFormatter.Apply(template, label, value, path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate), tokens));
     }
 
     // Ship speed uses the recorded profile; other attributes extrapolate live.
@@ -333,7 +333,7 @@ public sealed class TravelEvaluator(TravelTracker tracker)
         };
         string text = TelemetryTextFormatter.Apply(
             template, label, elapsed,
-            path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals),
+            path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate),
             tokens);
 
         return new TelemetryEvaluation(match, text, Disabled: disabled);
@@ -382,7 +382,7 @@ public sealed class RuleKeyEvaluator(bool advanced) : ITelemetryKeyEvaluator
         }
 
         string label = string.IsNullOrWhiteSpace(display.Label) ? field?.Label ?? string.Empty : display.Label;
-        string valueText = field == null ? string.Empty : TelemetryTextFormatter.FormatValue(value, display.Decimals);
+        string valueText = field == null ? string.Empty : TelemetryTextFormatter.FormatValue(value, display.Decimals, display.Abbreviate);
         // Advanced keys without a primary attribute only show the label unless the rule's text says otherwise.
         string? template = string.IsNullOrEmpty(match.Rule.Text) && field == null ? "{label}" : match.Rule.Text;
 
@@ -412,7 +412,7 @@ public sealed class RuleKeyEvaluator(bool advanced) : ITelemetryKeyEvaluator
         string FormatField(string path) =>
             path.Equals(TelemetryCalculatedAttributes.UecChangePath, StringComparison.OrdinalIgnoreCase)
                 ? changeText
-                : TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals);
+                : TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate);
     }
 
     private static string?[]? UecLineColors(string? template, TelemetryValue? change)
