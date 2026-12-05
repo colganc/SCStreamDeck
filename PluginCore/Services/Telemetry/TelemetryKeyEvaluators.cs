@@ -123,10 +123,10 @@ public sealed class DecelerationEvaluator(DecelerationProfileService? profiles =
             estimate = _estimator.Update(nowUtc, current, options.Window);
         }
 
-        // Units are shown (and compared by rules) in the chosen order of magnitude, e.g. km instead of m.
+        // Rules test the estimate in the attribute's own unit; the order of magnitude only changes what is shown.
         double divisor = options.EffectiveUnitsDivisor;
         string output = options.EffectiveOutput;
-        TelemetryValue? unitsValue = estimate is { } eu ? new TelemetryValue(TelemetryValueKind.Number, eu.Units / divisor) : null;
+        TelemetryValue? unitsValue = estimate is { } eu ? new TelemetryValue(TelemetryValueKind.Number, eu.Units) : null;
         TelemetryValue? timeValue = estimate is { } et ? new TelemetryValue(TelemetryValueKind.Number, et.TimeSeconds) : null;
         TelemetryValue? ruleValue = output == TelemetryDecelerationSettings.OutputTime ? timeValue : unitsValue;
 

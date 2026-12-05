@@ -274,6 +274,32 @@ public sealed class TelemetryTextFormatterTests
         TelemetryTextFormatter.FormatValue(null, null).Should().Be(TelemetryTextFormatter.NoDataText);
 
     [Fact]
+    public void Abbreviate_ChangesTheTextButRulesTestTheOriginalNumber()
+    {
+        const string path = "vehicle.state.flight.instruments.speed";
+        TelemetrySnapshot snapshot = new(new Dictionary<string, IReadOnlyDictionary<string, TelemetryValue>>
+        {
+            ["vehicle"] = new Dictionary<string, TelemetryValue> { [path] = new(TelemetryValueKind.Number, 250_000) }
+        });
+        TelemetryDisplaySettings settings = new()
+        {
+            FieldPath = path,
+            Abbreviate = true,
+            Rules =
+            [
+                new TelemetryRule { Op = "gt", Value = "200000", Text = "{value}" },
+                new TelemetryRule { Op = "lt", Value = "1000", Text = "small" }
+            ]
+        };
+
+        TelemetryEvaluation result = new RuleKeyEvaluator(advanced: false)
+            .Evaluate(settings, snapshot, TelemetrySchema.Bundled, DateTime.UtcNow);
+
+        result.Text.Should().Be("250k");
+        result.Match.Index.Should().Be(0);
+    }
+
+    [Fact]
     public void Apply_ReplacesTokensAndLiteralNewlines()
     {
         TelemetryTextFormatter.Apply("{label}\\n{value} kPa", "Pressure", "12.3").Should().Be("Pressure\n12.3 kPa");

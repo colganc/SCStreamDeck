@@ -128,15 +128,18 @@ public sealed class DecelerationTests
     {
         TelemetryDisplaySettings settings = Settings(unitsRounding: 0.5, unit: "km");
         settings.Deceleration.UnitsDivisor = 1000;
-        settings.Rules = [new TelemetryRule { Op = "lt", Value = "2", Text = "NEAR {units}" }];
+        settings.Rules = [new TelemetryRule { Op = "lt", Value = "2000", Text = "NEAR {units}" }];
         DecelerationEvaluator evaluator = new();
 
         evaluator.Evaluate(settings, Speed(300), TelemetrySchema.Bundled, At(0));
         TelemetryEvaluation result = evaluator.Evaluate(settings, Speed(280), TelemetrySchema.Bundled, At(1000));
 
-        // 1960 m = 1.96 km: rounded to the nearest 0.5 km and compared by rules in km.
+        // 1960 m = 1.96 km: shown rounded to the nearest 0.5 km, but rules compare the original 1960 (m).
         result.Text.Should().Be("NEAR 2.0 km");
         result.Match.Index.Should().Be(0);
+
+        settings.Rules = [new TelemetryRule { Op = "lt", Value = "2", Text = "NEAR {units}" }];
+        evaluator.Evaluate(settings, Speed(280), TelemetrySchema.Bundled, At(1000)).Match.Index.Should().Be(-1);
     }
 
     [Theory]

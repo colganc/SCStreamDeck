@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.12.3.0 - Patch Release
+
+### Changes
+
+- **Deceleration rules test the original estimate**: with **Divide by** set, rules now compare the estimate in the attribute's own unit (for example meters) instead of the divided number; only the displayed text is divided. A rule written for kilometers, such as `< 2`, needs the value in meters (`< 2000`). The **Abbreviate** option and Decimals never affected rules.
+
+---
+
 ## v1.12.2.0 - Patch Release
 
 ### Features / Improvements
