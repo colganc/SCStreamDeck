@@ -45,7 +45,7 @@ public sealed class ToggleKey : SCActionBase
         _core = new ToggleKeyCore(TimeSpan.FromSeconds(thresholdSeconds));
 
         InitializeStateKey();
-
+        MarkAsDeprecated("Toggle Key", payload);
         uint restoredState = RestoreVisualState();
         _core.SetVisualState(restoredState);
 

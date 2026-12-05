@@ -29,6 +29,7 @@ public static class ServiceConfiguration
 
         services.AddSingleton<PathProviderService>();
 
+        services.AddSingleton<DeprecatedKeyRegistry>();
         services.AddSingleton<StateService>();
         services.AddSingleton<ThemeService>();
         services.AddSingleton<IP4KArchiveService, P4KArchiveService>();

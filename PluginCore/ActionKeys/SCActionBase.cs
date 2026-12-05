@@ -46,6 +46,7 @@ public abstract class SCActionBase : KeyAndEncoderBase
         InitializationService = deps.InitializationService;
         KeybindingService = deps.KeybindingService;
         AudioPlayerService = deps.AudioPlayerService;
+        _deprecatedKeys = deps.DeprecatedKeys;
 
         InitializationService.KeybindingsStateChanged += OnKeybindingsStateChanged;
         Connection.OnPropertyInspectorDidAppear += OnPropertyInspectorDidAppear;
@@ -118,6 +119,10 @@ public abstract class SCActionBase : KeyAndEncoderBase
     #region Fields and Properties
 
     private bool _propertyInspectorOpen;
+    private readonly DeprecatedKeyRegistry _deprecatedKeys;
+    private string? _deprecatedKeyType;
+    private int? _row;
+    private int? _column;
 
     private InitializationService InitializationService { get; }
     private AudioPlayerService AudioPlayerService { get; }
@@ -260,10 +265,32 @@ public abstract class SCActionBase : KeyAndEncoderBase
     #region Lifecycle Methods
 
     /// <summary>
+    ///     Lists this key on the Config key as being of a deprecated type. Call from the constructor of a deprecated key.
+    /// </summary>
+    protected void MarkAsDeprecated(string keyType, InitialPayload payload)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+
+        _deprecatedKeyType = keyType;
+        _row = payload.Coordinates?.Row;
+        _column = payload.Coordinates?.Column;
+        PublishDeprecatedKey();
+    }
+
+    private void PublishDeprecatedKey()
+    {
+        if (_deprecatedKeyType != null)
+        {
+            _deprecatedKeys.Register(this, new DeprecatedKeyInfo(_deprecatedKeyType, _row, _column, Settings.Function));
+        }
+    }
+
+    /// <summary>
     ///     Disposes resources and unsubscribes from events.
     /// </summary>
     public override void Dispose()
     {
+        _deprecatedKeys.Unregister(this);
         Connection.OnPropertyInspectorDidAppear -= OnPropertyInspectorDidAppear;
         Connection.OnPropertyInspectorDidDisappear -= OnPropertyInspectorDidDisappear;
         Connection.OnSendToPlugin -= OnSendToPlugin;
@@ -289,6 +316,7 @@ public abstract class SCActionBase : KeyAndEncoderBase
         }
 
         TryMigrateFunctionSettingIfPossible();
+        PublishDeprecatedKey();
     }
 
     /// <summary>

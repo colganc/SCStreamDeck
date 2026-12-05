@@ -448,6 +448,30 @@
     });
   }
 
+  // #region Deprecated keys
+
+  const deprecatedKeys = [];
+
+  function describeDeprecatedKey(key) {
+    const position = Number.isInteger(key.row) && Number.isInteger(key.column)
+      ? `row ${key.row + 1}, column ${key.column + 1}`
+      : 'multi action or dial';
+    return `${key.keyType} (${position})${key.function ? `: ${key.function}` : ''}`;
+  }
+
+  function renderDeprecatedKeys() {
+    const host = document.getElementById('deprecatedKeys');
+    if (!host) {
+      return;
+    }
+
+    host.replaceChildren(...(deprecatedKeys.length === 0
+      ? [el('span', {class: 'pi-rule__hint', text: 'No deprecated keys on the visible page.'})]
+      : deprecatedKeys.map((key) => el('div', {class: 'pi-rule__hint', text: describeDeprecatedKey(key)}))));
+  }
+
+  // #endregion
+
   // The attribute list arrives from the plugin when this page connects.
   SCPI?.bus?.start?.();
   SCPI?.bus?.on?.((payload) => {
@@ -455,6 +479,11 @@
       baseFields = payload.telemetryFields;
       rebuildFields();
       renderGroupRules();
+    }
+
+    if (Array.isArray(payload?.deprecatedKeys)) {
+      deprecatedKeys.splice(0, deprecatedKeys.length, ...payload.deprecatedKeys);
+      renderDeprecatedKeys();
     }
   });
 
@@ -483,6 +512,7 @@
     renderTemplates();
     renderGroups();
     renderGroupRules();
+    renderDeprecatedKeys();
     SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
   });
 

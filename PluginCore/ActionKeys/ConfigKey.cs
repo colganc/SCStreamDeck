@@ -6,6 +6,7 @@ using BarRaider.SdTools.Wrappers;
 using Newtonsoft.Json.Linq;
 using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
+using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Telemetry;
 
 namespace SCStreamDeck.ActionKeys;
@@ -23,6 +24,8 @@ public sealed class ConfigKey : KeyAndEncoderBase
     private readonly TelemetryFlagService _flags;
     private readonly TemplateGroupRuleService _groupRules;
     private readonly ITelemetrySchemaProvider _schemas;
+    private readonly DeprecatedKeyRegistry _deprecatedKeys;
+    private volatile bool _propertyInspectorOpen;
 
     [ExcludeFromCodeCoverage]
     public ConfigKey(SDConnection connection, InitialPayload payload) : base(connection, payload)
@@ -32,10 +35,13 @@ public sealed class ConfigKey : KeyAndEncoderBase
         _flags = deps.Flags;
         _groupRules = deps.GroupRules;
         _schemas = deps.Schemas;
+        _deprecatedKeys = deps.DeprecatedKeys;
 
         Connection.OnPropertyInspectorDidAppear += OnPropertyInspectorDidAppear;
+        Connection.OnPropertyInspectorDidDisappear += OnPropertyInspectorDidDisappear;
         Connection.OnSendToPlugin += OnSendToPlugin;
         _schemas.Changed += SendFieldsToPropertyInspector;
+        _deprecatedKeys.Changed += SendDeprecatedKeysToPropertyInspector;
         _schemas.EnsureRefreshStarted();
 
         try
@@ -105,14 +111,24 @@ public sealed class ConfigKey : KeyAndEncoderBase
     public override void Dispose()
     {
         _schemas.Changed -= SendFieldsToPropertyInspector;
+        _deprecatedKeys.Changed -= SendDeprecatedKeysToPropertyInspector;
         Connection.OnPropertyInspectorDidAppear -= OnPropertyInspectorDidAppear;
+        Connection.OnPropertyInspectorDidDisappear -= OnPropertyInspectorDidDisappear;
         Connection.OnSendToPlugin -= OnSendToPlugin;
         GC.SuppressFinalize(this);
     }
 
     [ExcludeFromCodeCoverage]
-    private void OnPropertyInspectorDidAppear(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> e) =>
+    private void OnPropertyInspectorDidAppear(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> e)
+    {
+        _propertyInspectorOpen = true;
         SendFieldsToPropertyInspector();
+        SendDeprecatedKeysToPropertyInspector();
+    }
+
+    [ExcludeFromCodeCoverage]
+    private void OnPropertyInspectorDidDisappear(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidDisappear> e) =>
+        _propertyInspectorOpen = false;
 
     [ExcludeFromCodeCoverage]
     private void OnSendToPlugin(object? sender, SDEventReceivedEventArgs<SendToPlugin> e)
@@ -121,7 +137,36 @@ public sealed class ConfigKey : KeyAndEncoderBase
         if (payload != null && payload.TryGetValue("event", out JToken? eventName) &&
             eventName.ToString() == "propertyInspectorConnected")
         {
+            _propertyInspectorOpen = true;
             SendFieldsToPropertyInspector();
+            SendDeprecatedKeysToPropertyInspector();
+        }
+    }
+
+    // Keys of deprecated types that are loaded now; only sent while the page is open, as profiles load many keys at once.
+    private void SendDeprecatedKeysToPropertyInspector()
+    {
+        if (!_propertyInspectorOpen)
+        {
+            return;
+        }
+
+        try
+        {
+            Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["deprecatedKeys"] = JArray.FromObject(_deprecatedKeys.GetKeys().Select(k => new
+                {
+                    keyType = k.KeyType,
+                    row = k.Row,
+                    column = k.Column,
+                    function = k.Function
+                }).ToList())
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ConfigKey)}] Failed to send deprecated keys: {ex.Message}", ex);
         }
     }
 

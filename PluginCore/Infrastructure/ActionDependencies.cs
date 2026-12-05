@@ -17,7 +17,8 @@ internal static class ActionDependencies
     public static SCActionBaseDependencies ForSCActionBase() => new(
         ServiceLocator.GetService<InitializationService>(),
         ServiceLocator.GetService<KeybindingService>(),
-        ServiceLocator.GetService<AudioPlayerService>());
+        ServiceLocator.GetService<AudioPlayerService>(),
+        ServiceLocator.GetService<DeprecatedKeyRegistry>());
 
     public static ControlPanelKeyDependencies ForControlPanelKey() => new(
         ServiceLocator.GetService<InitializationService>(),
@@ -39,7 +40,8 @@ internal static class ActionDependencies
         ServiceLocator.GetService<TelemetryTemplateService>(),
         ServiceLocator.GetService<TelemetryFlagService>(),
         ServiceLocator.GetService<TemplateGroupRuleService>(),
-        ServiceLocator.GetService<ITelemetrySchemaProvider>());
+        ServiceLocator.GetService<ITelemetrySchemaProvider>(),
+        ServiceLocator.GetService<DeprecatedKeyRegistry>());
 
     public static TelemetryDebugKeyDependencies ForTelemetryDebugKey() => new(
         ServiceLocator.GetService<TelemetryService>(),
@@ -52,7 +54,8 @@ internal sealed record ConfigKeyDependencies(
     TelemetryTemplateService Templates,
     TelemetryFlagService Flags,
     TemplateGroupRuleService GroupRules,
-    ITelemetrySchemaProvider Schemas);
+    ITelemetrySchemaProvider Schemas,
+    DeprecatedKeyRegistry DeprecatedKeys);
 
 internal sealed record TelemetryKeyDependencies(
     TelemetryService Telemetry,
@@ -67,7 +70,8 @@ internal sealed record TelemetryKeyDependencies(
 internal sealed record SCActionBaseDependencies(
     InitializationService InitializationService,
     KeybindingService KeybindingService,
-    AudioPlayerService AudioPlayerService);
+    AudioPlayerService AudioPlayerService,
+    DeprecatedKeyRegistry DeprecatedKeys);
 
 internal sealed class ControlPanelKeyDependencies
 {

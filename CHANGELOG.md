@@ -15,6 +15,19 @@ Notes:
 
 ---
 
+## v1.13.0.0 - Minor Release
+
+### Changes
+
+- **`Advanced Telemetry Display` is now `Smart Key`**: it is the one configurable key, with rules that combine conditions on attributes and flags and set the look and the press actions. Keys already placed keep working and only show the new name.
+- **`Adaptive Key`, `Toggle Key` and `Telemetry Display` are deprecated** and will be removed in a future version. Use a `Smart Key` instead: a key without conditions and with one press action behaves like an `Adaptive Key`, and rules replace the state of a `Toggle Key` and the single attribute of a `Telemetry Display`. Existing keys keep working for now.
+
+### Features / Improvements
+
+- **Deprecated keys list on the `Config` key**: a new **Deprecated keys** section lists the keys of a deprecated type that are loaded, with their type, position (row and column) and selected function, so you can find and replace them. Stream Deck only loads the keys on the visible page of the current profile, so only those appear.
+
+---
+
 ## v1.12.3.0 - Patch Release
 
 ### Changes

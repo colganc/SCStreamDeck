@@ -7,7 +7,7 @@
   const SCPI = globalThis.SCPI;
   SCPI?.bus?.start?.();
 
-  // Advanced page: rules hold conditions on several attributes (set by AdvancedTelemetryDisplay.html).
+  // Advanced page: rules hold conditions on several attributes (set by SmartKey.html).
   const ADVANCED = globalThis.SCPI_TELEMETRY_ADVANCED === true;
 
   // Deceleration page: numeric attributes only, plus the estimate options (set by Deceleration.html).

@@ -13,9 +13,13 @@ namespace SCStreamDeck.ActionKeys;
 /// </summary>
 [SuppressMessage("ReSharper", "UnusedType.Global", Justification = "Stream Deck action instantiated via SDK reflection")]
 [PluginActionId("com.jarex985.scstreamdeck.adaptivekey")]
-public sealed class AdaptiveKey(SDConnection connection, InitialPayload payload) : SCActionBase(connection, payload)
+public sealed class AdaptiveKey : SCActionBase
 {
     #region Public Methods
+
+    [ExcludeFromCodeCoverage]
+    public AdaptiveKey(SDConnection connection, InitialPayload payload) : base(connection, payload) =>
+        MarkAsDeprecated("Adaptive Key", payload);
 
     public override async void KeyPressed(KeyPayload payload)
     {

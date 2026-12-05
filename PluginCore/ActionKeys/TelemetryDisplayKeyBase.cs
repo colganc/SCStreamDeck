@@ -16,7 +16,7 @@ namespace SCStreamDeck.ActionKeys;
 /// <summary>
 ///     Shared behavior of the telemetry display keys. Ordered rules map telemetry values to text, image and colors,
 ///     and each rule can optionally run a keybinding action when the key is pressed while that rule is active.
-///     The simple key tests one attribute; the advanced key lets each rule combine conditions on several attributes.
+///     The simple key tests one attribute; the Smart Key lets each rule combine conditions on several attributes.
 /// </summary>
 public abstract class TelemetryDisplayKeyBase : SCActionBase
 {

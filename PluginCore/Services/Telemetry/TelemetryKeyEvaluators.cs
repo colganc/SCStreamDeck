@@ -348,7 +348,7 @@ public sealed class TravelEvaluator(TravelTracker tracker)
 }
 
 /// <summary>
-///     Telemetry Display (one attribute) and Advanced Telemetry Display (conditions on several attributes).
+///     Telemetry Display (one attribute) and Smart Key (conditions on several attributes).
 /// </summary>
 public sealed class RuleKeyEvaluator(bool advanced) : ITelemetryKeyEvaluator
 {

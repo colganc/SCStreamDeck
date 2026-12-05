@@ -32,6 +32,9 @@ Basic flow:
 
 ## Telemetry Display Key
 
+!!! warning "Deprecated"
+    `Telemetry Display` will be removed in a future version. Use `Smart Key` instead: it has the same options, and a rule with a single condition does the same as the key's single attribute. The key is listed under **Deprecated keys** on the `Config` key.
+
 Use `Telemetry Display` to show a live value from Star Citizen's local telemetry API (vitals, environment, ship state and more) and change the key's text, image and colors based on that value.
 For example, show `Pressure` and switch to a "low pressure" image below a threshold.
 
@@ -59,12 +62,12 @@ Basic flow:
 
 Press actions use the same keybindings as `Adaptive Key`, run for the rule that is active when you press the key, and only run while telemetry data is available.
 
-## Advanced Telemetry Display Key
+## Smart Key
 
-Use `Advanced Telemetry Display` when a state depends on **several attributes at once**, for example a warning light that appears only when the ship is **landed AND low on hydrogen fuel**.
+Use `Smart Key` when a key should look and act differently depending on **several attributes at once**, for example a warning light that appears only when the ship is **landed AND low on hydrogen fuel**. It replaces `Adaptive Key`, `Toggle Key` and `Telemetry Display`: a key with no conditions and one press action behaves like an `Adaptive Key`.
 It has the same text, image, color, flash, sound and press-action options as `Telemetry Display`; only the rule conditions differ.
 
-1. Drag `Advanced Telemetry Display` onto a key and open the Property Inspector.
+1. Drag `Smart Key` onto a key and open the Property Inspector.
 2. (Optional) Pick a Display attribute. It only feeds `{value}` and `{label}` in the rule texts.
 3. Add a Rule and build its **When** part: choose `All of these (AND)` or `Any of these (OR)`, then add conditions. Each condition has its own attribute, operator and value (for example `Is Landed` is `On`, `Hydrogen Fuel` is less than `20`).
 4. In a rule's Text you can print any attribute with `{value:attribute.path}`, for example `REFUEL\n{value:vehicle.state.flight.instruments.hydrogen_fuel}`.
@@ -133,7 +136,7 @@ Use the three `Setting` keys to change values while flying instead of setting th
 3. `Setting Decrease` and `Setting Increase` lower / raise the selected setting by one step and only show that change (`-1 s`, `+5%`, `OFF`, `ON`); the value is on `Setting Select`. The calculated attributes use the new value immediately, on every key.
 4. The values are global (shared by all keys and sets) and saved in `%APPDATA%\SCStreamDeck\live-settings.json`, so they survive restarts and plugin updates. The setting each set has selected is saved too, so every set is back at the same setting when the plugin starts again (a saved setting that the set no longer cycles through is replaced by its first one).
 5. **Sets**: you can have any number of sets of Setting keys, for example one for flying and one for the ship's systems. Give the three keys of a set (and only those) the same name in the **Set** field of their Property Inspector; keys without a name form the default set. Every set has its own selection, so `Setting Select` of one set does not change what the keys of another set adjust. On the `Setting Select` key of a set, the **Settings** checkboxes choose which settings the set cycles through (all by default; at least one stays checked). Set the checkboxes on the Select key only; the Decrease and Increase keys ignore them. Names are not case sensitive.
-6. Rules, images, colors, flash, sounds and **format templates** work as on `Advanced Telemetry Display`. Rules can test `Settings › ...` (for example to turn a key red at the lowest value) and `Selected setting` (of the key's own set). Texts can use `{value}` (with unit), `{name}`, `{change}`, `{step}`, `{unit}`, `{label}` and `{value:attribute.path}`; the defaults are `{label}\n{value}` (Select) and `{change}` (Decrease and Increase).
+6. Rules, images, colors, flash, sounds and **format templates** work as on `Smart Key`. Rules can test `Settings › ...` (for example to turn a key red at the lowest value) and `Selected setting` (of the key's own set). Texts can use `{value}` (with unit), `{name}`, `{change}`, `{step}`, `{unit}`, `{label}` and `{value:attribute.path}`; the defaults are `{label}\n{value}` (Select) and `{change}` (Decrease and Increase).
 
 ## Deceleration Key
 
@@ -143,7 +146,7 @@ Use `Deceleration` to see how far you will still travel, and how long it will ta
 2. Pick a numeric attribute (for example `Vehicle State Flight Instruments › Speed`).
 3. For the live rate (used for attributes other than ship speed) set the **Window** (ms, default 1000): the key compares the value now with the value one window ago. A longer window gives a steadier estimate, a shorter one reacts faster.
 4. Choose what to **Show**: units and time, units only, or time only. **Divide by** changes the order of magnitude of the displayed units (1000 turns meters into kilometers; pick a preset or type your own); rules still test the estimate in the attribute's own unit (meters), not the divided number. and **Unit** is the suffix shown after them, for example `km`. **Round units** / **Round time** round to a multiple in the displayed unit (for example 0.5 shows 2.0 km instead of 1.96 km, 50 shows 1,950 m instead of 1,963 m); empty keeps one decimal.
-5. Rules work like those of `Advanced Telemetry Display`: each rule combines conditions (all / any) on **any attributes** and on the estimate itself (`Estimate (units)` in the displayed unit, `Estimate (time, s)`). Example: "Estimate (units) is less than 2 AND Is Landed is Off" turns the key red when you are braking within 2 km of standing still while flying. A condition on the estimate is false while there is no estimate. Rules, images, colors, flash, sounds and several press actions per rule work as on the advanced key. Texts can use `{units}`, `{time}`, `{value}` (the selected output), `{label}` and `{value:attribute.path}` for any attribute. Rules saved earlier with a single comparison are converted to a condition on the estimate when you open the settings.
+5. Rules work like those of `Smart Key`: each rule combines conditions (all / any) on **any attributes** and on the estimate itself (`Estimate (units)` in the displayed unit, `Estimate (time, s)`). Example: "Estimate (units) is less than 2 AND Is Landed is Off" turns the key red when you are braking within 2 km of standing still while flying. A condition on the estimate is false while there is no estimate. Rules, images, colors, flash, sounds and several press actions per rule work as on the `Smart Key`. Texts can use `{units}`, `{time}`, `{value}` (the selected output), `{label}` and `{value:attribute.path}` for any attribute. Rules saved earlier with a single comparison are converted to a condition on the estimate when you open the settings.
 
 For the ship's speed the key uses the deceleration your ship actually showed (the **DECEL** setting on the [Setting keys](#setting-keys) can clear the recorded runs of the current ship or start a recording):
 
@@ -159,9 +162,9 @@ A run is discarded when the speed rises again, you boost, land or change ship, t
 
 ## Tracking UEC
 
-Use `Advanced Telemetry Display` to watch your in-game UEC balance and how much you earned or lost during the session (this replaces the former `UEC Tracker` key).
+Use `Smart Key` to watch your in-game UEC balance and how much you earned or lost during the session (this replaces the former `UEC Tracker` key).
 
-1. Drag `Advanced Telemetry Display` onto a key and give a rule (or the Default look) the text `{uec_balance}\n{uec_change}`. `{uec_balance}` is your current balance and `{uec_change}` the change since the session started, in accounting style: `800` for a gain, `(800)` for a loss, plain `0` when nothing changed. A line that contains `{uec_change}` is drawn in green for a gain and in red for a loss. Both values are abbreviated to keep the text large: from 1,000 as `1.5k` (up to one decimal), from 1,000,000 as `1.25m` and from 1,000,000,000 as `1.25b` (up to two decimals), for example `(12k)` for a loss. `{value:actor.state.uec_balance}` and `{value:calculated.uec_change}` print the exact balance and the change in accounting style.
+1. Drag `Smart Key` onto a key and give a rule (or the Default look) the text `{uec_balance}\n{uec_change}`. `{uec_balance}` is your current balance and `{uec_change}` the change since the session started, in accounting style: `800` for a gain, `(800)` for a loss, plain `0` when nothing changed. A line that contains `{uec_change}` is drawn in green for a gain and in red for a loss. Both values are abbreviated to keep the text large: from 1,000 as `1.5k` (up to one decimal), from 1,000,000 as `1.25m` and from 1,000,000,000 as `1.25b` (up to two decimals), for example `(12k)` for a loss. `{value:actor.state.uec_balance}` and `{value:calculated.uec_change}` print the exact balance and the change in accounting style.
 2. Rules can test the balance (`Actor State › State › Uec Balance`) and the change (`Calculated › UEC change this session`), for example to turn the key red below a balance or when you lost more than a set amount.
 3. **Reset the count** in one of two ways: add the press action `Reset UEC count` to a rule's **Press** list (it can be mixed with other actions and works without telemetry), or select the **UEC** setting on the [Setting keys](#setting-keys) and press `Setting Decrease` or `Setting Increase`. The change restarts at 0 from your current balance.
 4. A new session also starts by itself when the balance was unavailable for more than a minute (for example the game was restarted). All keys share the same session, so changing pages or profiles does not lose it.
@@ -176,7 +179,7 @@ Use `Travel` to measure how long something takes and how far you travelled meanw
     - **Start**: shown while no measurement was started yet (default text `Start`). Pressing the key starts a measurement.
     - **Running**: shown while measuring (default text `{elapsed}\n{distance}`). It shows the **elapsed time in minutes and tenths of a minute** (`3.4 min`) and the **estimated distance** in whole meters (`850 m`), switching to kilometers with two decimals from 1 km (`1.26 km`). Pressing the key stops the measurement and the values freeze.
     - **Stopped**: shown with the frozen values after a stop (default text `{elapsed}\n{distance}`). Pressing the key starts a new measurement.
-    - **Unavailable**: a list of rules (conditions on any attribute, like `Advanced Telemetry Display`; default text `Unavailable`). While one of them matches, the key shows that rule's look and does nothing when pressed, so you decide when the key is shown and usable, for example "Speed is greater than 10". Without rules the key is always available. Be aware that an unavailable key cannot stop a running measurement either.
+    - **Unavailable**: a list of rules (conditions on any attribute, like `Smart Key`; default text `Unavailable`). While one of them matches, the key shows that rule's look and does nothing when pressed, so you decide when the key is shown and usable, for example "Speed is greater than 10". Without rules the key is always available. Be aware that an unavailable key cannot stop a running measurement either.
 2. The distance is the ship's speed (`Vehicle State Flight Instruments › Speed`) integrated over time: every telemetry update adds the average of the previous and the current speed multiplied by the time between them (trapezoid rule). That is more exact than multiplying the latest speed by the time, and because speed is a magnitude it follows the path you flew (turns and back-and-forth moves add up) rather than the straight line between start and end. The measurement keeps counting while the key is not on the visible page. Time without speed (you left the seat, or the game stopped sending telemetry) is not counted, so the distance can then be lower than the real one; the elapsed time always keeps running until you stop.
 3. Conditions in the Unavailable rules can test `Travel › State` (Idle, Running, Stopped), `Travel › Elapsed (min)` and `Travel › Distance (m)`, besides any telemetry attribute. Texts can use `{elapsed}`, `{distance}`, `{state}`, `{label}` and `{value:attribute.path}`.
 
@@ -199,9 +202,11 @@ The state is shared by all `Distance` keys. The key needs the game's telemetry s
 
 ## Config Key and format templates
 
-Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has four sections: **Flags** (see [Flags](#flags)), **Format templates**, **Template groups** and **Template group rules** (see [Template groups](#template-groups)). Templates are no longer edited on the telemetry keys themselves, which only pick them.
+Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has five sections: **Flags** (see [Flags](#flags)), **Format templates**, **Template groups**, **Template group rules** (see [Template groups](#template-groups)) and **Deprecated keys**. Templates are no longer edited on the telemetry keys themselves, which only pick them.
 
-All telemetry keys (`Telemetry Display`, `Advanced Telemetry Display`, `Deceleration`, `Travel`) can use a template. A template is a named look that bundles **text color, background color, image and flash interval**, for example a `warning` template with yellow text on red that flashes every 500 ms.
+**Deprecated keys** lists the `Adaptive Key`, `Toggle Key` and `Telemetry Display` keys that will be removed in a future version, with their type, position (row and column) and selected function. Stream Deck only loads the keys on the visible page of the current profile, so only those appear; open other pages and profiles to find the rest.
+
+All telemetry keys (`Telemetry Display`, `Smart Key`, `Deceleration`, `Travel`) can use a template. A template is a named look that bundles **text color, background color, image and flash interval**, for example a `warning` template with yellow text on red that flashes every 500 ms.
 
 1. On the `Config` key click **New template**, give it a name and set colors, image and flash.
 2. On a telemetry key, in any rule (or the Default section), pick it in the **Template** row.
@@ -228,7 +233,7 @@ Groups are stored in the plugin's global settings, so they are not part of an ex
 
 Instead of switching groups by hand, rules can activate them. On the `Config` key, in **Template group rules**, click **Add rule** and set:
 
-- **When**: conditions on any attribute or flag, exactly like the conditions of an `Advanced Telemetry Display` rule (`All of these (AND)` / `Any of these (OR)`). A rule without conditions always matches.
+- **When**: conditions on any attribute or flag, exactly like the conditions of a `Smart Key` rule (`All of these (AND)` / `Any of these (OR)`). A rule without conditions always matches.
 - **Activate**: the group to activate, or `Default (main templates)`.
 
 The rules are checked in order and the first one that matches wins. There are two operating modes, chosen by the **Fallback** (**No rule matches**) setting below the rules:
@@ -245,16 +250,16 @@ The rules are stored in the plugin's global settings (a copy is kept in `%APPDAT
 A flag is a named on/off switch shared by all telemetry keys, for example a **master warning** or **preflight check done**. Rules can test a flag, rules can switch it, and a key press can switch it.
 
 1. On the `Config` key click **New flag**, give it a name and choose its **Starts** value (On/Off). Flags are stored in the plugin's global settings (a copy is kept in `%APPDATA%\SCStreamDeck\telemetry-flags.json`, restored like the templates). The values themselves are not saved: every flag returns to its Starts value when the plugin restarts.
-2. **Test a flag**: in the conditions of an `Advanced Telemetry Display` rule (also on `Deceleration` and the travel keys) pick the attribute `Flags › <name>` and compare it with On or Off. A flag always has a value, so such a rule works without telemetry.
+2. **Test a flag**: in the conditions of a `Smart Key` rule (also on `Deceleration` and the travel keys) pick the attribute `Flags › <name>` and compare it with On or Off. A flag always has a value, so such a rule works without telemetry.
 3. **Switch a flag from a rule**: each rule (and the Default section) has a **Sets flags** row. Add a flag and choose On or Off; it is applied **once each time that rule becomes the active one** (like its sound; not when the key first appears or you edit the settings; the Default section only while telemetry data is available). Rules are only evaluated while the key is on the visible Stream Deck page.
-4. **Switch a flag when the key is pressed**: in the **Press** list of an `Advanced Telemetry Display` rule add an action, change its type from `Star Citizen action` to `Flag`, pick the flag and choose Toggle, Set on or Set off. Flag actions also work without telemetry and can be mixed with Star Citizen actions and delays in one list.
+4. **Switch a flag when the key is pressed**: in the **Press** list of a `Smart Key` rule add an action, change its type from `Star Citizen action` to `Flag`, pick the flag and choose Toggle, Set on or Set off. Flag actions also work without telemetry and can be mixed with Star Citizen actions and delays in one list.
 
 Example master warning: create the flags `Master warn` and `Preflight`.
 
 - On the key that watches fuel, add a rule "Hydrogen Fuel is less than 20" and, in **Sets flags**, `Master warn` On.
-- Put an `Advanced Telemetry Display` named MASTER WARN on the same page. Rule 1: condition `Flags › Master warn` is `On`, red template with Flash `500` and a sound; **Press**: Flag `Master warn` Set off (this acknowledges the warning). The Default section shows nothing special.
+- Put a `Smart Key` named MASTER WARN on the same page. Rule 1: condition `Flags › Master warn` is `On`, red template with Flash `500` and a sound; **Press**: Flag `Master warn` Set off (this acknowledges the warning). The Default section shows nothing special.
 
-Example preflight switch: an `Advanced Telemetry Display` with Rule 1: `Flags › Preflight` is `On`, text `PREFLIGHT\nDONE` in green; the Default section shows `PREFLIGHT\nTODO` in amber. Both have a **Press** action: Flag `Preflight` Toggle. Another rule, "Speed is greater than 10" with **Sets flags** `Preflight` Off, makes the switch fall back to TODO once you take off, so it asks for the next flight's check.
+Example preflight switch: a `Smart Key` with Rule 1: `Flags › Preflight` is `On`, text `PREFLIGHT\nDONE` in green; the Default section shows `PREFLIGHT\nTODO` in amber. Both have a **Press** action: Flag `Preflight` Toggle. Another rule, "Speed is greater than 10" with **Sets flags** `Preflight` Off, makes the switch fall back to TODO once you take off, so it asks for the next flight's check.
 
 ## Telemetry Debug Key
 

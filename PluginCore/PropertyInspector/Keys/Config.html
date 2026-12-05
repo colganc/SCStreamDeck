@@ -120,7 +120,7 @@
     <div class="pi-section">
       <div class="pi-section__header">Flags</div>
       <div class="pi-telemetry-note">
-        A flag is an on/off switch shared by the telemetry keys. A rule of an Advanced Telemetry Display can test it in
+        A flag is an on/off switch shared by the telemetry keys. A rule of a Smart Key can test it in
         its conditions and switch it when the rule becomes active, and a key can switch or toggle it when pressed.
         Use it for example as a master warning or to remember that the preflight check is done. Flag values are not
         saved: they return to their starting value when the plugin restarts.
@@ -163,6 +163,16 @@
         key is not on a visible page.
       </div>
       <div id="groupRules"></div>
+    </div>
+
+    <div class="pi-section">
+      <div class="pi-section__header">Deprecated keys</div>
+      <div class="pi-telemetry-note">
+        Keys of a type that will be removed in a future version. Replace them before then. Stream Deck only loads the
+        keys that are visible (the current page of the current profile), so only those are listed here; open the other
+        pages and profiles to find the rest.
+      </div>
+      <div id="deprecatedKeys"></div>
     </div>
   </div>
 </div>
