@@ -36,8 +36,13 @@ public sealed class TelemetryPressAction
 
     [JsonIgnore] public bool IsUrlAction => !string.IsNullOrWhiteSpace(Url);
 
-    /// <summary>Whether the action needs neither the game nor telemetry (flags, vJoy and web pages).</summary>
-    [JsonIgnore] public bool IsLocalAction => IsFlagAction || IsVJoyAction || IsUrlAction;
+    /// <summary>Restarts the UEC session count from the current balance instead of running a Star Citizen action.</summary>
+    [JsonProperty("uecReset")] public bool? UecReset { get; set; }
+
+    [JsonIgnore] public bool IsUecResetAction => UecReset == true;
+
+    /// <summary>Whether the action needs neither the game nor telemetry (flags, vJoy, web pages and the UEC reset).</summary>
+    [JsonIgnore] public bool IsLocalAction => IsFlagAction || IsVJoyAction || IsUrlAction || IsUecResetAction;
 
     /// <summary>Wait this many milliseconds before running this action.</summary>
     [JsonProperty("delayMs")] public int? DelayMs { get; set; }

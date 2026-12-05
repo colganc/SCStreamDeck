@@ -35,6 +35,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private readonly LiveSettingsService _liveSettings;
     private readonly VJoyService _vjoy;
     private readonly TemplateGroupRuleService _groupRules;
+    private readonly UecSessionTracker _uec;
     private readonly IDisposable _subscription;
 
     private TelemetryDisplaySettings _display;
@@ -64,6 +65,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _liveSettings = deps.LiveSettings;
         _vjoy = deps.VJoy;
         _groupRules = deps.GroupRules;
+        _uec = deps.Uec;
         _display = ParseSettings(payload.Settings);
         _flashTimer = new Timer(_ => Refresh(false), null, Timeout.Infinite, Timeout.Infinite);
 
@@ -206,6 +208,13 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                 if (action.EffectiveDelayMs > 0)
                 {
                     await Task.Delay(action.EffectiveDelayMs, token).ConfigureAwait(false);
+                }
+
+                if (action.IsUecResetAction)
+                {
+                    _uec.Reset();
+                    Refresh(true);
+                    continue;
                 }
 
                 if (action.IsFlagAction)
@@ -367,10 +376,12 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             display = _display;
         }
 
+        DateTime now = DateTime.UtcNow;
+        TelemetrySnapshot? telemetry = _flags.Overlay(_telemetry.Snapshot);
         TelemetryEvaluation evaluation = _evaluator.Evaluate(
             display,
-            TelemetryCalculatedAttributes.Overlay(_flags.Overlay(_telemetry.Snapshot), _liveSettings.Calculated),
-            _schemas.Current, DateTime.UtcNow);
+            TelemetryCalculatedAttributes.Overlay(telemetry, _liveSettings.Calculated, _uec.Observe(telemetry, now)?.Change),
+            _schemas.Current, now);
         TelemetryRuleMatch match = evaluation.Match;
 
         TelemetryRuleAppearance appearance = _templates.Resolve(match.Rule);

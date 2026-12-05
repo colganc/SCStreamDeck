@@ -156,16 +156,16 @@ A run is discarded when the speed rises again, you boost, land or change ship, t
 
 **Live rate** (any attribute other than speed) assumes the value keeps dropping at the rate seen over the window: time = value / rate and units = value² / (2 × rate). It needs one full window of history first, and while the value is not clearly decreasing (constant, increasing, already zero, or no data) the key shows `—` and uses the Default section.
 
-## UEC Tracker Key
+## Tracking UEC
 
-Use `UEC Tracker` to watch your in-game UEC balance and how much you earned or lost during the session.
+Use `Advanced Telemetry Display` to watch your in-game UEC balance and how much you earned or lost during the session (this replaces the former `UEC Tracker` key).
 
-1. Drag `UEC Tracker` onto a key. The first line is your current balance; the second line is the change since the session started, in accounting style: `800` in green for a gain, `(800)` in red for a loss, plain `0` when nothing changed. Both lines are abbreviated to keep the text large: from 1,000 as `1.5k` (up to one decimal), from 1,000,000 as `1.25m` and from 1,000,000,000 as `1.25b` (up to two decimals), for example `(12k)` for a loss.
-2. **Press the key** to reset the count: the change restarts at 0 from your current balance.
-3. A new session also starts by itself when the balance was unavailable for more than a minute (for example the game was restarted). All `UEC Tracker` keys share the same session.
-4. Rules, images, colors, flash, sounds and **format templates** work as on `Advanced Telemetry Display` and style the whole key and the balance line; only the change line is colored green/red. Rules can test the balance (`Actor State › Uec Balance`) and the change (`UEC › Session change`). Texts can use `{value}` (balance), `{change}`, `{label}` and `{value:attribute.path}`; the default text is `{value}\n{change}`.
+1. Drag `Advanced Telemetry Display` onto a key and give a rule (or the Default look) the text `{uec_balance}\n{uec_change}`. `{uec_balance}` is your current balance and `{uec_change}` the change since the session started, in accounting style: `800` for a gain, `(800)` for a loss, plain `0` when nothing changed. A line that contains `{uec_change}` is drawn in green for a gain and in red for a loss. Both values are abbreviated to keep the text large: from 1,000 as `1.5k` (up to one decimal), from 1,000,000 as `1.25m` and from 1,000,000,000 as `1.25b` (up to two decimals), for example `(12k)` for a loss. `{value:actor.state.uec_balance}` and `{value:calculated.uec_change}` print the exact balance and the change in accounting style.
+2. Rules can test the balance (`Actor State › State › Uec Balance`) and the change (`Calculated › UEC change this session`), for example to turn the key red below a balance or when you lost more than a set amount.
+3. **Reset the count** in one of two ways: add the press action `Reset UEC count` to a rule's **Press** list (it can be mixed with other actions and works without telemetry), or press **Reset UEC count** in the `Config` key's Property Inspector. The change restarts at 0 from your current balance.
+4. A new session also starts by itself when the balance was unavailable for more than a minute (for example the game was restarted). All keys share the same session, so changing pages or profiles does not lose it.
 
-The key needs the game's telemetry server to be enabled and shows `—` while no balance is received.
+The keys need the game's telemetry server to be enabled and show `—` while no balance is received.
 
 ## Travel Key
 
@@ -200,7 +200,7 @@ The state is shared by all `Distance` keys. The key needs the game's telemetry s
 
 Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has four sections: **Flags** (see [Flags](#flags)), **Format templates**, **Template groups** and **Template group rules** (see [Template groups](#template-groups)). Templates are no longer edited on the telemetry keys themselves, which only pick them.
 
-All telemetry keys (`Telemetry Display`, `Advanced Telemetry Display`, `Deceleration`, `UEC Tracker`, `Travel`) can use a template. A template is a named look that bundles **text color, background color, image and flash interval**, for example a `warning` template with yellow text on red that flashes every 500 ms.
+All telemetry keys (`Telemetry Display`, `Advanced Telemetry Display`, `Deceleration`, `Travel`) can use a template. A template is a named look that bundles **text color, background color, image and flash interval**, for example a `warning` template with yellow text on red that flashes every 500 ms.
 
 1. On the `Config` key click **New template**, give it a name and set colors, image and flash.
 2. On a telemetry key, in any rule (or the Default section), pick it in the **Template** row.
@@ -244,7 +244,7 @@ The rules are stored in the plugin's global settings (a copy is kept in `%APPDAT
 A flag is a named on/off switch shared by all telemetry keys, for example a **master warning** or **preflight check done**. Rules can test a flag, rules can switch it, and a key press can switch it.
 
 1. On the `Config` key click **New flag**, give it a name and choose its **Starts** value (On/Off). Flags are stored in the plugin's global settings (a copy is kept in `%APPDATA%\SCStreamDeck\telemetry-flags.json`, restored like the templates). The values themselves are not saved: every flag returns to its Starts value when the plugin restarts.
-2. **Test a flag**: in the conditions of an `Advanced Telemetry Display` rule (also on `Deceleration`, `UEC Tracker` and the travel keys) pick the attribute `Flags › <name>` and compare it with On or Off. A flag always has a value, so such a rule works without telemetry.
+2. **Test a flag**: in the conditions of an `Advanced Telemetry Display` rule (also on `Deceleration` and the travel keys) pick the attribute `Flags › <name>` and compare it with On or Off. A flag always has a value, so such a rule works without telemetry.
 3. **Switch a flag from a rule**: each rule (and the Default section) has a **Sets flags** row. Add a flag and choose On or Off; it is applied **once each time that rule becomes the active one** (like its sound; not when the key first appears or you edit the settings; the Default section only while telemetry data is available). Rules are only evaluated while the key is on the visible Stream Deck page.
 4. **Switch a flag when the key is pressed**: in the **Press** list of an `Advanced Telemetry Display` rule add an action, change its type from `Star Citizen action` to `Flag`, pick the flag and choose Toggle, Set on or Set off. Flag actions also work without telemetry and can be mixed with Star Citizen actions and delays in one list.
 

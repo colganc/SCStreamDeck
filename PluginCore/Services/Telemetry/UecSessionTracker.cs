@@ -12,12 +12,25 @@ public readonly record struct UecReading(long Balance, long Change);
 /// </summary>
 public sealed class UecSessionTracker
 {
+    public const string BalancePath = "actor.state.uec_balance";
+
     public static readonly TimeSpan SessionGap = TimeSpan.FromSeconds(60);
 
     private readonly object _gate = new();
     private long? _baseline;
     private long? _last;
     private DateTime _lastSeenUtc;
+
+    /// <summary>
+    ///     Observes the UEC balance of a telemetry snapshot (none when the game does not send it).
+    /// </summary>
+    public UecReading? Observe(TelemetrySnapshot? snapshot, DateTime nowUtc) =>
+        Observe(
+            snapshot != null && snapshot.TryGetValue(BalancePath, out TelemetryValue read) &&
+            read.Kind == TelemetryValueKind.Number && double.IsFinite(read.Number)
+                ? (long)Math.Round(read.Number, MidpointRounding.AwayFromZero)
+                : null,
+            nowUtc);
 
     public UecReading? Observe(long? balance, DateTime nowUtc)
     {

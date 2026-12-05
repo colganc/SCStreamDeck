@@ -49,6 +49,9 @@ public static class TelemetryCalculatedAttributes
     public const string OverSpeedPath = "calculated.over_speed";
     public const string DriftPath = "calculated.drift";
 
+    /// <summary>UEC earned (positive) or lost (negative) since the UEC session started or was reset.</summary>
+    public const string UecChangePath = "calculated.uec_change";
+
     public const string On = "ON";
     public const string Off = "OFF";
     public const string Unavailable = "UNAVAILABLE";
@@ -83,7 +86,8 @@ public static class TelemetryCalculatedAttributes
         new(HydrogenFuelLowPath, "Hydrogen fuel low", Group, TelemetryValueKind.Enum, false, s_cutoffOptions),
         new(QuantumFuelLowPath, "Quantum fuel low", Group, TelemetryValueKind.Enum, false, s_cutoffOptions),
         new(OverSpeedPath, "Over speed", Group, TelemetryValueKind.Enum, false, s_cutoffOptions),
-        new(DriftPath, "Drift", Group, TelemetryValueKind.Enum, false, s_cutoffOptions)
+        new(DriftPath, "Drift", Group, TelemetryValueKind.Enum, false, s_cutoffOptions),
+        new(UecChangePath, "UEC change this session", Group, TelemetryValueKind.Number, true, null)
     ];
 
     public static TelemetryField? Find(string? path)
@@ -117,9 +121,11 @@ public static class TelemetryCalculatedAttributes
     ///         </item>
     ///     </list>
     ///     The cut-offs are OFF when not reached and UNAVAILABLE when the telemetry they need is missing; they are
-    ///     present even without any telemetry.
+    ///     present even without any telemetry. The UEC change is only added when <paramref name="uecChange" /> is
+    ///     given (see <see cref="UecSessionTracker" />).
     /// </summary>
-    public static TelemetrySnapshot Overlay(TelemetrySnapshot? snapshot, CalculatedSettings? settings = null)
+    public static TelemetrySnapshot Overlay(
+        TelemetrySnapshot? snapshot, CalculatedSettings? settings = null, long? uecChange = null)
     {
         settings ??= new CalculatedSettings();
         snapshot ??= TelemetrySnapshot.Empty;
@@ -162,6 +168,11 @@ public static class TelemetryCalculatedAttributes
         {
             values[OverSpeedPath] = Cutoff(Unavailable);
             values[DriftPath] = Cutoff(Unavailable);
+        }
+
+        if (uecChange is { } change)
+        {
+            values[UecChangePath] = new TelemetryValue(TelemetryValueKind.Number, change, IsInteger: true);
         }
 
         return snapshot.WithPart(Part, values);

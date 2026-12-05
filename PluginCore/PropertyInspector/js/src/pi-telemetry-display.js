@@ -13,9 +13,6 @@
   // Deceleration page: numeric attributes only, plus the estimate options (set by Deceleration.html).
   const DECEL = globalThis.SCPI_TELEMETRY_DECELERATION === true;
 
-  // UEC tracker page: no attribute picker; rules can test the balance and the session change (set by UecTracker.html).
-  const UEC = globalThis.SCPI_TELEMETRY_UEC === true;
-
   // Travel and Distance pages: no attribute picker; rules are the Unavailable rules and can test the measurement
   // (set by Travel.html and Distance.html).
   const DISTANCE = globalThis.SCPI_TELEMETRY_DISTANCE === true;
@@ -91,11 +88,6 @@
   const DECEL_FIELDS = [
     {path: 'deceleration.units', label: 'Estimate (units)', group: 'Deceleration', kind: 'Number', isInteger: false, enumValues: null},
     {path: 'deceleration.time', label: 'Estimate (time, s)', group: 'Deceleration', kind: 'Number', isInteger: false, enumValues: null}
-  ];
-
-  // Pseudo attribute of the UEC tracker: gain (positive) or loss (negative) since the session started.
-  const UEC_FIELDS = [
-    {path: 'uec.change', label: 'Session change', group: 'UEC', kind: 'Number', isInteger: true, enumValues: null}
   ];
 
   // Pseudo attributes of the travel measurement or the distance alert (resolved by the plugin).
@@ -202,7 +194,7 @@
     const real = Array.isArray(list) ? list : [];
     // Condition editors can test any attribute (and, on the deceleration page, the estimate itself);
     // the primary attribute of the deceleration key must be numeric.
-    baseFields = DECEL ? real.concat(DECEL_FIELDS) : UEC ? real.concat(UEC_FIELDS) : TRAVEL ? real.concat(TRAVEL_FIELDS) : SETTING ? real.concat(SETTING_FIELDS) : real;
+    baseFields = DECEL ? real.concat(DECEL_FIELDS) : TRAVEL ? real.concat(TRAVEL_FIELDS) : SETTING ? real.concat(SETTING_FIELDS) : real;
     rebuildFields();
     const primary = DECEL ? real.filter((f) => String(f.kind).toLowerCase() === 'number') : real;
     fieldDropdown?.setItems?.(primary.map((f) => ({
@@ -430,7 +422,7 @@
       card.appendChild(row('When', ADVANCED ? renderConditions(rule) : renderCondition(rule)));
     }
 
-    card.appendChild(row('Text', textInput(rule.text, textPlaceholder || (SETTING ? 'key default' : UEC ? '{value}\\n{change}' : '{label}\\n{value}'), (v) => {
+    card.appendChild(row('Text', textInput(rule.text, textPlaceholder || (SETTING ? 'key default' : '{label}\\n{value}'), (v) => {
       rule.text = v;
       saveRules();
     }), section?.hint ? section.hint : TRAVEL
@@ -438,12 +430,10 @@
         : `Use {state}, {elapsed} (min), {distance}, {label} or {value:attribute.path}; \\n starts a new line. Empty = ${textPlaceholder}.`)
       : SETTING
       ? 'Use {value} (with unit), {name}, {change} (what the key does, e.g. "+1 s"), {step}, {unit}, {label} or {value:attribute.path}; \\n starts a new line. Empty = "{label}\\n{value}" on Setting Select, "{change}" on Decrease and Increase.'
-      : UEC
-      ? 'Use {value} (balance), {change} (earned/lost), {label} or {value:attribute.path}; \\n starts a new line. Empty = "{value}\\n{change}".'
       : DECEL
       ? 'Use {units}, {time}, {value} (the selected output), {label} or {value:attribute.path}; \\n starts a new line. Empty = the default for the chosen output.'
       : ADVANCED
-        ? 'Use {value}/{label} (display attribute) or {value:attribute.path} for any attribute; \\n starts a new line.'
+        ? 'Use {value}/{label} (display attribute) or {value:attribute.path} for any attribute; {uec_balance} and {uec_change} show the UEC balance and what you earned or lost this session (the line turns green or red); \\n starts a new line.'
         : 'Use {value} and {label}; \\n starts a new line. Empty = "{label}\\n{value}".'));
 
     card.appendChild(row('Image', el('div', {
@@ -627,13 +617,15 @@
       const isFlag = action.flag !== undefined && action.flag !== null;
       const isVJoy = !!action.vjoy;
       const isUrl = action.url !== undefined && action.url !== null;
-      const currentKind = isVJoy ? 'vjoy' : isFlag ? 'flag' : isUrl ? 'url' : 'function';
-      line.appendChild(selectInput([['function', 'Star Citizen action'], ['flag', 'Flag'], ['vjoy', 'vJoy'], ['url', 'Open URL']], currentKind, (kind) => {
+      const isUecReset = action.uecReset === true;
+      const currentKind = isVJoy ? 'vjoy' : isFlag ? 'flag' : isUrl ? 'url' : isUecReset ? 'uecReset' : 'function';
+      line.appendChild(selectInput([['function', 'Star Citizen action'], ['flag', 'Flag'], ['vjoy', 'vJoy'], ['url', 'Open URL'], ['uecReset', 'Reset UEC count']], currentKind, (kind) => {
         action.function = null;
         action.flag = kind === 'flag' ? '' : null;
         action.flagMode = kind === 'flag' ? 'toggle' : null;
         action.vjoy = kind === 'vjoy' ? defaultVJoy() : null;
         action.url = kind === 'url' ? '' : null;
+        action.uecReset = kind === 'uecReset' ? true : false;
         saveRules();
         renderRules();
       }));
@@ -643,7 +635,9 @@
           ? renderFlagAction(action)
           : isUrl
             ? renderUrlAction(action)
-            : renderFunctionPicker(action, `${idPrefix}-action-${index}`, () => saveRules(), false));
+            : isUecReset
+              ? el('span', {class: 'pi-rule__hint', text: 'Restarts the UEC earned/lost count from the current balance.'})
+              : renderFunctionPicker(action, `${idPrefix}-action-${index}`, () => saveRules(), false));
       wrap.appendChild(line);
     });
 
@@ -658,7 +652,7 @@
 
     wrap.appendChild(el('span', {
       class: 'pi-rule__hint',
-      text: 'Actions run in order when the key is pressed (a single action without delay can be held). Flag, vJoy and Open URL actions also work without telemetry.'
+      text: 'Actions run in order when the key is pressed (a single action without delay can be held). Flag, vJoy, Open URL and Reset UEC count actions also work without telemetry.'
     }));
 
     return wrap;

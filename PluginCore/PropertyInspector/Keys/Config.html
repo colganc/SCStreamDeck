@@ -118,6 +118,20 @@
     <div class="pi-page-title">Config</div>
 
     <div class="pi-section">
+      <div class="pi-section__header">UEC session</div>
+      <div class="pi-telemetry-note">
+        Advanced Telemetry Display keys can show how much UEC you earned or lost this session (<b>{uec_balance}</b> and
+        <b>{uec_change}</b> in a rule's text, or the attribute <b>UEC change this session</b> in its conditions). The
+        count restarts by itself when the balance was unavailable for more than a minute (for example the game was
+        restarted). A rule's press action <b>Reset UEC count</b> restarts it from a key; you can also restart it here.
+      </div>
+      <div class="pi-rule__condition">
+        <button class="pi-button" id="resetUec" type="button">Reset UEC count</button>
+        <span class="pi-rule__hint" id="resetUecStatus"></span>
+      </div>
+    </div>
+
+    <div class="pi-section">
       <div class="pi-section__header">Flags</div>
       <div class="pi-telemetry-note">
         A flag is an on/off switch shared by the telemetry keys. A rule of an Advanced Telemetry Display can test it in

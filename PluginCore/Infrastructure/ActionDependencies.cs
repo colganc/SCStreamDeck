@@ -32,13 +32,15 @@ internal static class ActionDependencies
         ServiceLocator.GetService<TelemetryFlagService>(),
         ServiceLocator.GetService<LiveSettingsService>(),
         ServiceLocator.GetService<VJoyService>(),
-        ServiceLocator.GetService<TemplateGroupRuleService>());
+        ServiceLocator.GetService<TemplateGroupRuleService>(),
+        ServiceLocator.GetService<UecSessionTracker>());
 
     public static ConfigKeyDependencies ForConfigKey() => new(
         ServiceLocator.GetService<TelemetryTemplateService>(),
         ServiceLocator.GetService<TelemetryFlagService>(),
         ServiceLocator.GetService<TemplateGroupRuleService>(),
-        ServiceLocator.GetService<ITelemetrySchemaProvider>());
+        ServiceLocator.GetService<ITelemetrySchemaProvider>(),
+        ServiceLocator.GetService<UecSessionTracker>());
 
     public static TelemetryDebugKeyDependencies ForTelemetryDebugKey() => new(
         ServiceLocator.GetService<TelemetryService>(),
@@ -51,7 +53,8 @@ internal sealed record ConfigKeyDependencies(
     TelemetryTemplateService Templates,
     TelemetryFlagService Flags,
     TemplateGroupRuleService GroupRules,
-    ITelemetrySchemaProvider Schemas);
+    ITelemetrySchemaProvider Schemas,
+    UecSessionTracker Uec);
 
 internal sealed record TelemetryKeyDependencies(
     TelemetryService Telemetry,
@@ -60,7 +63,8 @@ internal sealed record TelemetryKeyDependencies(
     TelemetryFlagService Flags,
     LiveSettingsService LiveSettings,
     VJoyService VJoy,
-    TemplateGroupRuleService GroupRules);
+    TemplateGroupRuleService GroupRules,
+    UecSessionTracker Uec);
 
 internal sealed record SCActionBaseDependencies(
     InitializationService InitializationService,

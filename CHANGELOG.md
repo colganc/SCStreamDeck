@@ -15,6 +15,20 @@ Notes:
 
 ---
 
+## v1.12.0.0 - Minor Release
+
+### Features / Improvements
+
+- **UEC tracking moved into `Advanced Telemetry Display`**: a rule's text can use `{uec_balance}` and `{uec_change}` (abbreviated like before: `1.5k`, `1.25m`, `(12k)` for a loss; a line with `{uec_change}` is green for a gain and red for a loss). Rules can test the new attribute `Calculated › UEC change this session` (also printable as `{value:calculated.uec_change}`).
+- **Reset UEC count press action**: a new action type in the Press list of a rule restarts the count from the current balance (works without telemetry).
+- **Reset from the Config key**: the `Config` key's Property Inspector has a new **Reset UEC count** button.
+
+### Breaking Changes
+
+- **The UEC Tracker key was removed**: use `Advanced Telemetry Display` with the text `{uec_balance}\n{uec_change}` instead, and a `Reset UEC count` press action to replace pressing the key. Existing `UEC Tracker` keys have to be replaced.
+
+---
+
 ## v1.11.1.0 - Patch Release
 
 ### Bug Fixes

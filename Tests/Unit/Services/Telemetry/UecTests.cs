@@ -12,15 +12,26 @@ public sealed class UecTests
     {
         ["actor"] = new Dictionary<string, TelemetryValue>
         {
-            [UecBalanceEvaluator.BalancePath] = new(TelemetryValueKind.Number, value, IsInteger: true)
+            [UecSessionTracker.BalancePath] = new(TelemetryValueKind.Number, value, IsInteger: true)
         }
     });
 
     private static TelemetryEvaluation Evaluate(
-        UecBalanceEvaluator evaluator, double? balance, TimeSpan at, TelemetryDisplaySettings? settings = null) =>
-        evaluator.Evaluate(
-            settings ?? new TelemetryDisplaySettings(), balance is { } b ? Balance(b) : null, TelemetrySchema.Bundled,
-            s_t0 + at);
+        RuleKeyEvaluator evaluator, UecSessionTracker tracker, double? balance, TimeSpan at,
+        TelemetryDisplaySettings? settings = null)
+    {
+        // The same steps the key performs before evaluating.
+        TelemetrySnapshot? telemetry = balance is { } b ? Balance(b) : null;
+        TelemetrySnapshot snapshot = TelemetryCalculatedAttributes.Overlay(
+            telemetry, null, tracker.Observe(telemetry, s_t0 + at)?.Change);
+        return evaluator.Evaluate(settings ?? new TelemetryDisplaySettings(), snapshot, TelemetrySchema.Bundled, s_t0 + at);
+    }
+
+    private static TelemetryDisplaySettings Settings(string text, params TelemetryRule[] rules) => new()
+    {
+        DefaultRule = new TelemetryRule { Text = text },
+        Rules = [.. rules]
+    };
 
     [Theory]
     [InlineData(0, "0")]
@@ -73,7 +84,7 @@ public sealed class UecTests
 
         tracker.Reset();
 
-        tracker.Observe(null, s_t0).Should().BeNull();
+        tracker.Observe((long?)null, s_t0).Should().BeNull();
         tracker.Observe(700, s_t0.AddSeconds(1))!.Value.Change.Should().Be(0);
     }
 
@@ -89,75 +100,85 @@ public sealed class UecTests
     }
 
     [Fact]
-    public void Evaluator_ShowsBalanceAndColoredChangeLine()
+    public void AdvancedKey_ShowsBalanceAndColoredChangeLine()
     {
-        UecBalanceEvaluator evaluator = new(new UecSessionTracker());
+        RuleKeyEvaluator evaluator = new(true);
+        UecSessionTracker tracker = new();
+        TelemetryDisplaySettings settings = Settings("{uec_balance}\\n{uec_change}");
 
-        TelemetryEvaluation start = Evaluate(evaluator, 10_000, TimeSpan.Zero);
-        TelemetryEvaluation gain = Evaluate(evaluator, 12_000, TimeSpan.FromSeconds(1));
-        TelemetryEvaluation loss = Evaluate(evaluator, 9_000, TimeSpan.FromSeconds(2));
+        TelemetryEvaluation start = Evaluate(evaluator, tracker, 10_000, TimeSpan.Zero, settings);
+        TelemetryEvaluation gain = Evaluate(evaluator, tracker, 12_000, TimeSpan.FromSeconds(1), settings);
+        TelemetryEvaluation loss = Evaluate(evaluator, tracker, 9_000, TimeSpan.FromSeconds(2), settings);
 
         start.Text.Split('\n').Should().Equal("10k", "0");
         start.LineColors.Should().BeNull();
 
         gain.Text.Split('\n')[1].Should().Be("2k");
-        gain.LineColors.Should().Equal(null, UecBalanceEvaluator.GainColor);
+        gain.LineColors.Should().Equal(null, RuleKeyEvaluator.GainColor);
 
         loss.Text.Split('\n')[1].Should().Be("(1k)");
-        loss.LineColors.Should().Equal(null, UecBalanceEvaluator.LossColor);
+        loss.LineColors.Should().Equal(null, RuleKeyEvaluator.LossColor);
     }
 
     [Fact]
-    public void Evaluator_PressResetsTheChange()
+    public void AdvancedKey_ResetRestartsTheChange()
     {
-        UecBalanceEvaluator evaluator = new(new UecSessionTracker());
-        Evaluate(evaluator, 1_000, TimeSpan.Zero);
-        Evaluate(evaluator, 3_000, TimeSpan.FromSeconds(1)).LineColors.Should().NotBeNull();
+        RuleKeyEvaluator evaluator = new(true);
+        UecSessionTracker tracker = new();
+        TelemetryDisplaySettings settings = Settings("{uec_change}");
+        Evaluate(evaluator, tracker, 1_000, TimeSpan.Zero, settings);
+        Evaluate(evaluator, tracker, 3_000, TimeSpan.FromSeconds(1), settings).LineColors.Should().NotBeNull();
 
-        evaluator.OnKeyPressed();
+        tracker.Reset();
 
-        TelemetryEvaluation after = Evaluate(evaluator, 3_000, TimeSpan.FromSeconds(2));
-        after.Text.Split('\n')[1].Should().Be("0");
+        TelemetryEvaluation after = Evaluate(evaluator, tracker, 3_000, TimeSpan.FromSeconds(2), settings);
+        after.Text.Should().Be("0");
         after.LineColors.Should().BeNull();
     }
 
     [Fact]
-    public void Evaluator_WithoutDataShowsPlaceholdersAndTheDefaultRule()
+    public void AdvancedKey_WithoutDataShowsPlaceholders()
     {
-        UecBalanceEvaluator evaluator = new(new UecSessionTracker());
-        TelemetryDisplaySettings settings = new() { DefaultRule = new TelemetryRule { TextColor = "#00FF00" } };
-
-        TelemetryEvaluation result = Evaluate(evaluator, null, TimeSpan.Zero, settings);
+        TelemetryEvaluation result = Evaluate(
+            new RuleKeyEvaluator(true), new UecSessionTracker(), null, TimeSpan.Zero, Settings("{uec_balance}\\n{uec_change}"));
 
         result.Text.Should().Be("—\n—");
-        result.Match.Index.Should().Be(-1);
-        result.Match.Rule.TextColor.Should().Be("#00FF00");
+        result.LineColors.Should().BeNull();
     }
 
     [Fact]
-    public void Evaluator_RulesCanTestTheBalanceAndTheChange()
+    public void AdvancedKey_RulesCanTestTheChangeAndPrintItAsAField()
     {
-        UecBalanceEvaluator evaluator = new(new UecSessionTracker());
-        TelemetryDisplaySettings settings = new()
-        {
-            Rules =
-            [
-                new TelemetryRule
+        RuleKeyEvaluator evaluator = new(true);
+        UecSessionTracker tracker = new();
+        TelemetryDisplaySettings settings = Settings(
+            "{value:actor.state.uec_balance}",
+            new TelemetryRule
+            {
+                Conditions = [new TelemetryCondition
                 {
-                    Conditions = [new TelemetryCondition { FieldPath = UecBalanceEvaluator.ChangePath, Op = TelemetryRule.OpLessThan, Value = "0" }],
-                    Text = "LOST\n{change}"
-                },
-                new TelemetryRule { Op = TelemetryRule.OpLessThan, Value = "100", Text = "BROKE {value}" }
-            ]
-        };
+                    FieldPath = TelemetryCalculatedAttributes.UecChangePath, Op = TelemetryRule.OpLessThan, Value = "0"
+                }],
+                Text = "LOST\\n{value:calculated.uec_change}"
+            });
 
-        Evaluate(evaluator, 1_000, TimeSpan.Zero, settings).Match.Index.Should().Be(-1);
+        Evaluate(evaluator, tracker, 1_000, TimeSpan.Zero, settings).Match.Index.Should().Be(-1);
 
-        TelemetryEvaluation lost = Evaluate(evaluator, 950, TimeSpan.FromSeconds(1), settings);
+        TelemetryEvaluation lost = Evaluate(evaluator, tracker, 950, TimeSpan.FromSeconds(1), settings);
         lost.Match.Index.Should().Be(0);
         lost.Text.Should().Be("LOST\n(50)");
-        lost.LineColors.Should().Equal(null, UecBalanceEvaluator.LossColor);
+        lost.LineColors.Should().Equal(null, RuleKeyEvaluator.LossColor);
+    }
 
-        Evaluate(evaluator, 90, TimeSpan.FromSeconds(2), settings).Text.Should().Be("LOST\n(910)");
+    [Fact]
+    public void PressAction_UecResetIsALocalActionAndSurvivesNullFromTheInspector()
+    {
+        TelemetryRule rule = Newtonsoft.Json.JsonConvert.DeserializeObject<TelemetryRule>(
+            """{"actions":[{"uecReset":true},{"function":null,"uecReset":null}]}""")!;
+
+        IReadOnlyList<TelemetryPressAction> actions = rule.GetPressActions();
+
+        actions.Should().ContainSingle().Which.IsUecResetAction.Should().BeTrue();
+        actions[0].IsLocalAction.Should().BeTrue();
     }
 }

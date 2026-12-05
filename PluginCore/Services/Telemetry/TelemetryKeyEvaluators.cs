@@ -241,82 +241,6 @@ public sealed class DecelerationEvaluator(DecelerationProfileService? profiles =
 }
 
 /// <summary>
-///     UEC key: shows the in-game UEC balance and, on a second line, how much it changed since the session started
-///     or the key was last pressed (accounting style, green for gains and red for losses). Rules compare the balance;
-///     conditions can also test the change as the pseudo attribute <see cref="ChangePath" />.
-/// </summary>
-public sealed class UecBalanceEvaluator(UecSessionTracker tracker) : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
-{
-    public const string BalancePath = "actor.state.uec_balance";
-
-    /// <summary>Pseudo attribute rules can test: the gain (positive) or loss (negative) of the session.</summary>
-    public const string ChangePath = "uec.change";
-
-    public const string DefaultLabel = "UEC";
-    public const string DefaultTemplate = "{value}\n{change}";
-    public const string GainColor = "#2ECC40";
-    public const string LossColor = "#FF4136";
-
-    private readonly UecSessionTracker _tracker = tracker ?? throw new ArgumentNullException(nameof(tracker));
-
-    public void OnKeyPressed() => _tracker.Reset();
-
-    public TelemetryEvaluation Evaluate(
-        TelemetryDisplaySettings display, TelemetrySnapshot? snapshot, TelemetrySchema schema, DateTime nowUtc)
-    {
-        ArgumentNullException.ThrowIfNull(display);
-
-        TelemetryValue? balanceValue =
-            snapshot != null && snapshot.TryGetValue(BalancePath, out TelemetryValue read) &&
-            read.Kind == TelemetryValueKind.Number
-                ? read
-                : null;
-
-        UecReading? reading = _tracker.Observe(
-            balanceValue is { } b ? (long)Math.Round(b.Number, MidpointRounding.AwayFromZero) : null, nowUtc);
-        TelemetryValue? changeValue = reading is { } r
-            ? new TelemetryValue(TelemetryValueKind.Number, r.Change, IsInteger: true)
-            : null;
-
-        TelemetryValue? Resolve(string path) => path switch
-        {
-            ChangePath => changeValue,
-            _ => snapshot != null && snapshot.TryGetValue(path, out TelemetryValue other) ? other : null
-        };
-
-        TelemetryRuleMatch match = TelemetryRuleEvaluator.EvaluateWithPrimary(display, balanceValue, Resolve);
-
-        string balanceText = reading is { } rb ? TelemetryTextFormatter.FormatCompact(rb.Balance) : TelemetryTextFormatter.NoDataText;
-        string changeText = reading is { } rc ? TelemetryTextFormatter.FormatAccounting(rc.Change) : TelemetryTextFormatter.NoDataText;
-        string label = string.IsNullOrWhiteSpace(display.Label) ? DefaultLabel : display.Label;
-        string template = (string.IsNullOrEmpty(match.Rule.Text) ? DefaultTemplate : match.Rule.Text)
-            .Replace("\\n", "\n", StringComparison.Ordinal);
-
-        Dictionary<string, string> tokens = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["change"] = changeText, ["balance"] = balanceText
-        };
-        string text = TelemetryTextFormatter.Apply(
-            template, label, balanceText,
-            path => path.Equals(ChangePath, StringComparison.OrdinalIgnoreCase)
-                ? changeText
-                : TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals),
-            tokens);
-
-        string? changeColor = reading is { Change: > 0 } ? GainColor : reading is { Change: < 0 } ? LossColor : null;
-        string?[]? lineColors = changeColor == null
-            ? null
-            : template.Split('\n').Select(line => ShowsChange(line) ? changeColor : null).ToArray();
-
-        return new TelemetryEvaluation(match, text, lineColors);
-    }
-
-    private static bool ShowsChange(string line) =>
-        line.Contains("{change}", StringComparison.OrdinalIgnoreCase) ||
-        line.Contains($"{{value:{ChangePath}}}", StringComparison.OrdinalIgnoreCase);
-}
-
-/// <summary>
 ///     Travel key: measures the elapsed time and the estimated distance and shows them, like the Deceleration key
 ///     both shows its estimate and reacts to being pressed. It has three looks instead of rules: <b>Start</b> (no
 ///     measurement yet; pressing starts one), <b>Running</b> (elapsed minutes in tenths and distance, m then km;
@@ -428,6 +352,9 @@ public sealed class TravelEvaluator(TravelTracker tracker)
 /// </summary>
 public sealed class RuleKeyEvaluator(bool advanced) : ITelemetryKeyEvaluator
 {
+    public const string GainColor = "#2ECC40";
+    public const string LossColor = "#FF4136";
+
     public TelemetryEvaluation Evaluate(
         TelemetryDisplaySettings display, TelemetrySnapshot? snapshot, TelemetrySchema schema, DateTime nowUtc)
     {
@@ -459,11 +386,53 @@ public sealed class RuleKeyEvaluator(bool advanced) : ITelemetryKeyEvaluator
         // Advanced keys without a primary attribute only show the label unless the rule's text says otherwise.
         string? template = string.IsNullOrEmpty(match.Rule.Text) && field == null ? "{label}" : match.Rule.Text;
 
-        string text = TelemetryTextFormatter.Apply(template, label, valueText, advanced ? FormatField : null);
-        return new TelemetryEvaluation(match, text);
+        if (!advanced)
+        {
+            return new TelemetryEvaluation(match, TelemetryTextFormatter.Apply(template, label, valueText));
+        }
 
-        string FormatField(string path) => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals);
+        // UEC: {uec_balance} and {uec_change} are abbreviated to fit the key; the change is shown in accounting
+        // style and its lines are green for a gain and red for a loss.
+        TelemetryValue? balance = Resolve(UecSessionTracker.BalancePath);
+        TelemetryValue? change = Resolve(TelemetryCalculatedAttributes.UecChangePath);
+        string balanceText = balance is { Kind: TelemetryValueKind.Number } b
+            ? TelemetryTextFormatter.FormatCompact((long)Math.Round(b.Number, MidpointRounding.AwayFromZero))
+            : TelemetryTextFormatter.NoDataText;
+        string changeText = change is { Kind: TelemetryValueKind.Number } c
+            ? TelemetryTextFormatter.FormatAccounting((long)c.Number)
+            : TelemetryTextFormatter.NoDataText;
+        Dictionary<string, string> tokens = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["uec_balance"] = balanceText, ["uec_change"] = changeText
+        };
+
+        string text = TelemetryTextFormatter.Apply(template, label, valueText, FormatField, tokens);
+        return new TelemetryEvaluation(match, text, UecLineColors(template, change));
+
+        string FormatField(string path) =>
+            path.Equals(TelemetryCalculatedAttributes.UecChangePath, StringComparison.OrdinalIgnoreCase)
+                ? changeText
+                : TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals);
     }
+
+    private static string?[]? UecLineColors(string? template, TelemetryValue? change)
+    {
+        string? color = change is { Kind: TelemetryValueKind.Number, Number: > 0 } ? GainColor
+            : change is { Kind: TelemetryValueKind.Number, Number: < 0 } ? LossColor
+            : null;
+        if (color == null || string.IsNullOrEmpty(template))
+        {
+            return null;
+        }
+
+        string?[] colors = template.Replace("\\n", "\n", StringComparison.Ordinal).Split('\n')
+            .Select(line => ShowsUecChange(line) ? color : null).ToArray();
+        return colors.Any(x => x != null) ? colors : null;
+    }
+
+    private static bool ShowsUecChange(string line) =>
+        line.Contains("{uec_change}", StringComparison.OrdinalIgnoreCase) ||
+        line.Contains($"{{value:{TelemetryCalculatedAttributes.UecChangePath}}}", StringComparison.OrdinalIgnoreCase);
 
     // A key with no rules is usable as long as its default rule does something, so only a blank one asks for rules.
     private static bool HasConfiguredLook(TelemetryRule rule) =>
