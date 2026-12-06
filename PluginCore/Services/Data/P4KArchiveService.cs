@@ -123,6 +123,8 @@ public sealed class P4KArchiveService(IFileSystem fileSystem) : IP4KArchiveServi
         {
             CloseArchiveInternal();
         }
+
+        MemoryDiagnostics.LogSnapshot("p4k-closed");
     }
 
     private bool OpenArchiveInternal(string validatedPath, CancellationToken cancellationToken)
@@ -150,6 +152,7 @@ public sealed class P4KArchiveService(IFileSystem fileSystem) : IP4KArchiveServi
                 }
 
                 success = true;
+                MemoryDiagnostics.LogSnapshot($"p4k-opened entries={_zipFile.Count}");
                 return true;
             }
             finally
@@ -206,10 +209,7 @@ public sealed class P4KArchiveService(IFileSystem fileSystem) : IP4KArchiveServi
                         continue;
                     }
 
-                    string normalizedEntryName = NormalizePath(entry.Name);
-
-                    if (normalizedEntryName.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase) &&
-                        normalizedEntryName.EndsWith(normalizedPattern, StringComparison.OrdinalIgnoreCase))
+                    if (MatchesNormalized(entry.Name, normalizedDirectory, normalizedPattern))
                     {
                         results.Add(new P4KFileEntry
                         {
@@ -315,6 +315,31 @@ public sealed class P4KArchiveService(IFileSystem fileSystem) : IP4KArchiveServi
     }
 
     private static string NormalizePath(string path) => path.Replace('\\', '/').TrimStart('/').ToUpperInvariant();
+
+    // Same result as NormalizePath(entryName) StartsWith/EndsWith checks, without allocating per archive entry.
+    private static bool MatchesNormalized(string entryName, string normalizedDirectory, string normalizedPattern)
+    {
+        ReadOnlySpan<char> name = entryName.AsSpan().TrimStart("/\\");
+
+        return name.Length >= normalizedDirectory.Length &&
+               name.Length >= normalizedPattern.Length &&
+               EqualsNormalized(name[..normalizedDirectory.Length], normalizedDirectory) &&
+               EqualsNormalized(name[^normalizedPattern.Length..], normalizedPattern);
+    }
+
+    private static bool EqualsNormalized(ReadOnlySpan<char> value, string normalized)
+    {
+        for (int i = 0; i < value.Length; i++)
+        {
+            char c = value[i] == '\\' ? '/' : char.ToUpperInvariant(value[i]);
+            if (c != normalized[i])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>
     ///     Sets encryption key on ZipFile instance using reflection.

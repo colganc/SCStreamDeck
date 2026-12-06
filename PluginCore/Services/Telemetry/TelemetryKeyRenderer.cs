@@ -137,7 +137,7 @@ public sealed class TelemetryKeyRenderer : IDisposable
 
                 // Copy so the file is not locked while the Stream Deck profile references it.
                 using Image source = Image.FromFile(path);
-                Bitmap copy = new(source);
+                Bitmap copy = CopyScaledToCover(source);
                 _imageCache[path] = (stamp, copy);
                 return copy;
             }
@@ -148,6 +148,25 @@ public sealed class TelemetryKeyRenderer : IDisposable
             Log.Warn($"[{nameof(TelemetryKeyRenderer)}] Cannot load image '{path}': {ex.Message}");
             return null;
         }
+    }
+
+    // Large source images are cached at the size they are drawn at, not at full resolution.
+    private static Bitmap CopyScaledToCover(Image source)
+    {
+        float scale = Math.Max((float)Size / source.Width, (float)Size / source.Height);
+        if (scale >= 1f)
+        {
+            return new Bitmap(source);
+        }
+
+        int width = Math.Max(Size, (int)Math.Round(source.Width * scale));
+        int height = Math.Max(Size, (int)Math.Round(source.Height * scale));
+        Bitmap scaled = new(width, height);
+        using Graphics g = Graphics.FromImage(scaled);
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        g.DrawImage(source, 0, 0, width, height);
+        return scaled;
     }
 
     private static void DrawCover(Graphics g, Image image)

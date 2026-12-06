@@ -24,6 +24,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <NoWarn>NU1701, CA1014</NoWarn>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <OutputPath>bin\Debug\com.jarex985.scstreamdeck.sdPlugin\</OutputPath>
@@ -65,6 +67,11 @@
     <PackageReference Include="StreamDeck-Tools" Version="6.3.2"/>
     <PackageReference Include="System.Drawing.Common" Version="10.0.1"/>
     <PackageReference Include="ZstdSharp.Port" Version="0.8.7"/>
+  </ItemGroup>
+
+  <!-- Compact the heap more eagerly instead of keeping fragmented memory -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5"/>
   </ItemGroup>
 
   <!-- Star Citizen local telemetry API (see Protos/README.md) -->

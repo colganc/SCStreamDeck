@@ -15,6 +15,15 @@ Notes:
 
 ---
 
+## v1.13.2.0 - Patch Release
+
+### Features / Improvements
+
+- **Lower memory use**: images on the telemetry keys are now stored at the size of a key instead of their full resolution, reading `Data.p4k` creates far less temporary memory, and the memory used while the plugin starts is released afterwards. The garbage collector is also set to give memory back sooner.
+- **Memory snapshots in the plugin log**: the log now has a short line with the process memory, the .NET heap and the collection counts at startup, when `Data.p4k` is opened and closed, and after initialization. A further line is only written, at most every 10 minutes, when the memory changed by 50 MB or more. This makes it possible to see where memory goes if it stays high.
+
+---
+
 ## v1.13.1.0 - Patch Release
 
 ### Features / Improvements
