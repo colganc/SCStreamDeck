@@ -112,6 +112,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             (TelemetryRuleMatch match, _, bool disabled, TelemetryRule? pressRule) = EvaluateCurrent();
             if (disabled)
             {
+                Log.Info($"{GetType().Name}: key pressed but the key is disabled, nothing runs");
                 return;
             }
 
@@ -135,6 +136,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                 actions = actions.Where(a => a.IsLocalAction).ToList();
             }
 
+            Log.Info($"{GetType().Name}: key pressed, {actions.Count} press action(s) to run (telemetry data: {match.HasData})");
             if (actions.Count == 0)
             {
                 return;
@@ -197,6 +199,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     {
         if (Interlocked.CompareExchange(ref _sequenceRunning, 1, 0) != 0)
         {
+            Log.Info($"{GetType().Name}: press ignored, the previous action sequence is still running");
             return;
         }
 

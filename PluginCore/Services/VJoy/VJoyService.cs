@@ -79,6 +79,8 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
             return false;
         }
 
+        // Logged before taking the lock: if a native call hangs, the last "Running" line without a result shows where.
+        Log.Info($"[VJoy] Running {action}");
         lock (_gate)
         {
             if (!EnsureOwned(action.EffectiveDevice))
@@ -101,6 +103,7 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
             return false;
         }
 
+        Log.Info($"[VJoy] {(pressed ? "Pressing" : "Releasing")} {action}");
         lock (_gate)
         {
             return EnsureOwned(action.EffectiveDevice) && WriteButtonLocked(action.EffectiveDevice, action.Button!.Value, pressed);
@@ -135,6 +138,7 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
         }
 
         _axisPercent[(device, axis)] = percent;
+        Log.Info($"[VJoy] Set device {device} {action.Axis} to {value} ({percent:0.#}%)");
         return true;
     }
 
@@ -169,6 +173,7 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
         }
 
         _buttons[(device, button)] = pressed;
+        Log.Info($"[VJoy] Set device {device} button {button} to {(pressed ? "pressed" : "released")}");
         return true;
     }
 
@@ -201,6 +206,7 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
         }
 
         _owned.Add(device);
+        Log.Info($"[VJoy] Acquired device {device}");
         return true;
     }
 }

@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.13.1.0 - Patch Release
+
+### Features / Improvements
+
+- **More detail in the plugin log for vJoy and Smart Key presses**: each vJoy action now logs when it runs, when a device is acquired and what was set. A key press logs how many press actions the active rule has, and a press that is ignored or on a disabled key is logged as well. This makes it possible to tell why a press did nothing.
+
+---
+
 ## v1.13.0.0 - Minor Release
 
 ### Changes
