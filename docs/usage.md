@@ -1,42 +1,8 @@
 # Usage
 
-## Adaptive Key
+## Telemetry keys
 
-Use `Adaptive Key` for bindings you want to trigger in Star Citizen.
-This is the most common key type you will use.
-
-Basic flow:
-
-1. Drag `Adaptive Key` onto a Stream Deck key.
-2. Click on it to open the Property Inspector.
-3. Select the Star Citizen function you want.
-4. (Optional) Select a sound file (.wav/.mp3) from your system.
-
-![Adaptive Key](assets/images/adaptive-key.png){ style="width:50%; height:auto;" }
-
-## Toggle Key
-
-Use `Toggle Key` for bindings that have two states (e.g., landing gear up/down).
-You can also set a Reset threshold to resync the key state if it gets out of sync with the game.
-While you can use all functions with Toggle Keys, they are best suited for functions that have a clear On/Off state.
-
-Basic flow:
-
-1. Drag `Toggle Key` onto a Stream Deck button.
-2. Click on it to open the Property Inspector.
-3. Select the Star Citizen function you want.
-4. (Optional) Set a Reset threshold (from 0.2 to 10 seconds, default is 1). This defines how long you need to hold the key to reset its state (On → Off or Off → On).
-5. (Optional) Select a Sound file (.wav/.mp3) from your system.
-
-![Toggle Key](assets/images/toggle-key.png){ style="width:50%; height:auto;" }
-
-## Telemetry Display Key
-
-!!! warning "Deprecated"
-    `Telemetry Display` will be removed in a future version. Use `Smart Key` instead: it has the same options, and a rule with a single condition does the same as the key's single attribute. The key is listed under **Deprecated keys** on the `Config` key.
-
-Use `Telemetry Display` to show a live value from Star Citizen's local telemetry API (vitals, environment, ship state and more) and change the key's text, image and colors based on that value.
-For example, show `Pressure` and switch to a "low pressure" image below a threshold.
+The telemetry keys (`Smart Key`, `Deceleration`, `Travel` and others) show live values from Star Citizen's local telemetry API (vitals, environment, ship state and more) and change the key's text, image and colors based on them.
 
 Requirements:
 
@@ -45,35 +11,30 @@ Requirements:
 - Ship values (speed, shields, ...) only exist while you are seated; about 3 seconds after you leave the seat the key falls back to its Default section.
 - The list of attributes is read from the installed game (`StarCitizen.exe` of the channel you selected in the Control Panel), so it always matches your game version. If the game cannot be found, a built-in list is used. The protocol that was read is exported next to the plugin log as `telemetry-protocol.proto` (readable) and `telemetry-protocol.desc` (binary, for `grpcurl -protoset`).
 
-Basic flow:
-
-1. Drag `Telemetry Display` onto a Stream Deck key and open the Property Inspector.
-2. Search and select the attribute to show (for example `Actor Vitals › Pressure`). Gauges (health, oxygen, ...) also offer a `percent` value.
-3. (Optional) Set a Label (used for `{label}`) and the number of Decimals. Tick **Abbreviate** to shorten big numbers with `k`, `m` and `b` (`100,000` becomes `100k`, `100,000,000` becomes `100m`); Decimals then limits the decimals of the shortened number.
-4. Add Rules. The first rule whose condition matches wins:
-    - Numbers: is less than / at most / greater than / at least / between / equals / does not equal
-    - On/Off values and enums (for example `Locomotion`): is / is not
-    - Text values: is / is not / contains / does not contain. Contains is a case-insensitive search for the value anywhere in the text (like `*value*`); wildcards such as `a*b` are not supported.
-    - Per rule: Text (`{value}` and `{label}` are replaced, `\n` is a new line), Image (.png/.jpg/.bmp/.gif), Text and Back colors, an optional Flash, and an optional Press action
-    - Sound: a .wav/.mp3 played once each time the rule becomes the active one (not for the Default section, and not when the key first appears). **No replay** (ms, optional): the sound is not played again until that many ms after it last played, even if the rule becomes active again
-    - Flash: enter a time in ms (minimum 250). While that rule is active the flashed part is shown for that long, then hidden for the same time, repeating. Empty = no flashing. **Flashes** chooses what blinks: **Text** (default; background and image stay), **Background + image** (the text stays; the background and image turn black while off) or **Everything** (all blink; the key is black while off)
-5. The Default section is used when no rule matches or there is no data.
-6. (Optional) Select a Press sound (.wav/.mp3), played when a press action runs.
-
-Press actions use the same keybindings as `Adaptive Key`, run for the rule that is active when you press the key, and only run while telemetry data is available (a `Smart Key` that reads no attribute does not wait for telemetry).
-
 ## Smart Key
 
-Use `Smart Key` when a key should look and act differently depending on **several attributes at once**, for example a warning light that appears only when the ship is **landed AND low on hydrogen fuel**. It replaces `Adaptive Key`, `Toggle Key` and `Telemetry Display`: a key with no conditions and one press action behaves like an `Adaptive Key`.
-It has the same text, image, color, flash, sound and press-action options as `Telemetry Display`; only the rule conditions differ.
+Use `Smart Key` when a key should look and act differently depending on **several attributes at once**, for example a warning light that appears only when the ship is **landed AND low on hydrogen fuel**. A key with no conditions and one press action simply runs that action when pressed.
 
 1. Drag `Smart Key` onto a key and open the Property Inspector.
 2. (Optional) Pick a Display attribute. It only feeds `{value}` and `{label}` in the rule texts.
 3. Add a Rule and build its **When** part: choose `All of these (AND)` or `Any of these (OR)`, then add conditions. Each condition has its own attribute, operator and value (for example `Is Landed` is `On`, `Hydrogen Fuel` is less than `20`).
 4. In a rule's Text you can print any attribute with `{value:attribute.path}`, for example `REFUEL\n{value:vehicle.state.flight.instruments.hydrogen_fuel}`.
 5. Rules are checked in order and the first one that matches wins. A condition on an attribute that has no data (for example ship values while you are on foot) is false, so such a rule does not match. The Default section applies when no rule matches.
-6. Each rule (and the Default section) has a **Press** list: add one or more actions, optionally with a delay in ms before each one. When you press the key, the actions of the rule that is active at that moment run in order. Star Citizen actions without a delay behave like `Adaptive Key`: if all actions of the rule are like that, they are pressed together and held until you release the key; as soon as one action has a delay or is a flag, vJoy, URL or reset action, the steps run in order and each Star Citizen action is a short tap. Pressing again while a sequence is still running is ignored. An action can also switch a [flag](#flags), change a [vJoy device](#vjoy-actions) or [open a web page](#open-url-actions) instead of running a Star Citizen action.
+6. Each rule (and the Default section) has a **Press** list: add one or more actions, optionally with a delay in ms before each one. When you press the key, the actions of the rule that is active at that moment run in order. Star Citizen actions without a delay behave like a normal key: if all actions of the rule are like that, they are pressed together and held until you release the key; as soon as one action has a delay or is a flag, vJoy, URL or reset action, the steps run in order and each Star Citizen action is a short tap. Pressing again while a sequence is still running is ignored. An action can also switch a [flag](#flags), change a [vJoy device](#vjoy-actions) or [open a web page](#open-url-actions) instead of running a Star Citizen action.
 7. A rule can also switch [flags](#flags) when it becomes active (**Sets flags**), and its conditions can test them.
+
+Rule options:
+
+- Display attribute: Set a Label (used for `{label}`) and the number of Decimals. Tick **Abbreviate** to shorten big numbers with `k`, `m` and `b` (`100,000` becomes `100k`, `100,000,000` becomes `100m`); Decimals then limits the decimals of the shortened number. Gauges (health, oxygen, ...) also offer a `percent` value.
+- Conditions on numbers: is less than / at most / greater than / at least / between / equals / does not equal
+- Conditions on On/Off values and enums (for example `Locomotion`): is / is not
+- Conditions on text values: is / is not / contains / does not contain. Contains is a case-insensitive search for the value anywhere in the text (like `*value*`); wildcards such as `a*b` are not supported.
+- Per rule: Text (`{value}` and `{label}` are replaced, `\n` is a new line), Image (.png/.jpg/.bmp/.gif), Text and Back colors, an optional Flash, and Press actions
+- Sound: a .wav/.mp3 played once each time the rule becomes the active one (not for the Default section, and not when the key first appears). **No replay** (ms, optional): the sound is not played again until that many ms after it last played, even if the rule becomes active again
+- Flash: enter a time in ms (minimum 250). While that rule is active the flashed part is shown for that long, then hidden for the same time, repeating. Empty = no flashing. **Flashes** chooses what blinks: **Text** (default; background and image stay), **Background + image** (the text stays; the background and image turn black while off) or **Everything** (all blink; the key is black while off)
+- Press sound: a .wav/.mp3 played when a press action runs.
+
+Press actions run for the rule that is active when you press the key, and only run while telemetry data is available (a `Smart Key` that reads no attribute does not wait for telemetry).
 
 Example toggle on one key: Rule 1 = `Gear` is `Deployed` shows "Gear DOWN" and presses the landing gear action; the Default section shows "Gear UP" and presses the same action, so the key always shows and does the right thing.
 
@@ -202,11 +163,11 @@ The state is shared by all `Distance` keys. The key needs the game's telemetry s
 
 ## Config Key and format templates
 
-Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has five sections: **Flags** (see [Flags](#flags)), **Format templates**, **Template groups**, **Template group rules** (see [Template groups](#template-groups)) and **Deprecated keys**. Templates are no longer edited on the telemetry keys themselves, which only pick them.
+Use the `Config` key to create what the telemetry keys share. Drag `Config` onto any key (it does nothing when pressed) and open its Property Inspector; it has five sections: **This key**, **Flags** (see [Flags](#flags)), **Format templates**, **Template groups** and **Template group rules** (see [Template groups](#template-groups)). Templates are no longer edited on the telemetry keys themselves, which only pick them.
 
-**Deprecated keys** lists the `Adaptive Key`, `Toggle Key` and `Telemetry Display` keys that will be removed in a future version, with their type, position (row and column) and selected function. Stream Deck only loads the keys on the visible page of the current profile, so only those appear; open other pages and profiles to find the rest.
+**This key** is optional and gives the `Config` key itself a look: enter a Text (`\n` is a new line) and pick a template, and the key is drawn with that template's colors, image and flash (it follows the active template group too). Without text and template the key keeps its default icon.
 
-All telemetry keys (`Telemetry Display`, `Smart Key`, `Deceleration`, `Travel`) can use a template. A template is a named look that bundles **text color, background color, image and flash interval**, for example a `warning` template with yellow text on red that flashes every 500 ms.
+All telemetry keys (`Smart Key`, `Deceleration`, `Travel`) can use a template. A template is a named look that bundles **text color, background color, image and flash interval**, for example a `warning` template with yellow text on red that flashes every 500 ms.
 
 1. On the `Config` key click **New template**, give it a name and set colors, image and flash.
 2. On a telemetry key, in any rule (or the Default section), pick it in the **Template** row.

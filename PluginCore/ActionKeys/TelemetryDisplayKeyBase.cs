@@ -157,7 +157,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
             if (actions.All(a => a is { DelayMs: null or <= 0, IsLocalAction: false }))
             {
-                // Immediate actions behave like Adaptive Key: all keys down now, all keys up when released (holds work).
+                // Immediate actions behave like a normal key: all keys down now, all keys up when released (holds work).
                 string[] functions = actions.Select(a => a.Function!).ToArray();
                 Interlocked.Exchange(ref _pressedFunctions, functions);
                 foreach (string function in functions)

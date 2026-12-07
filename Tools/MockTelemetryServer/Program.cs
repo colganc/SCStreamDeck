@@ -1,7 +1,7 @@
 using Grpc.Core;
 using Sc.Game.Telemetry.V1;
 
-// Fake Star Citizen telemetry server for developing/testing the Telemetry Display key without the game.
+// Fake Star Citizen telemetry server for developing/testing the telemetry keys without the game.
 // Usage: dotnet run --project Tools/MockTelemetryServer [-- --port 2942]
 int port = 2942;
 for (int i = 0; i < args.Length - 1; i++)

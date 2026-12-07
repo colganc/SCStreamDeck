@@ -65,65 +65,6 @@
     settingsKey: 'clickSoundPath'
   });
 
-  const resetHoldSecondsInput = document.getElementById('resetHoldSeconds');
-  if (resetHoldSecondsInput) {
-    const defaultSeconds = 1.0;
-    const minSeconds = 0.2;
-    const maxSeconds = 10.0;
-
-    const resetHoldSecondsClearBtn = document.getElementById('resetHoldSecondsClear');
-
-    function clampResetHoldSeconds(raw) {
-      const value = (typeof raw === 'number') ? raw : parseFloat(String(raw));
-      if (!Number.isFinite(value)) {
-        return defaultSeconds;
-      }
-
-      return Math.min(maxSeconds, Math.max(minSeconds, value));
-    }
-
-    function updateResetHoldClearButton() {
-      if (!resetHoldSecondsClearBtn) {
-        return;
-      }
-
-      const normalized = clampResetHoldSeconds(resetHoldSecondsInput.value);
-      resetHoldSecondsClearBtn.disabled = Math.abs(normalized - defaultSeconds) < 0.0001;
-    }
-
-    const [getResetHoldSecondsSetting, setResetHoldSecondsSetting] = globalThis.SDPIComponents.useSettings(
-      'resetHoldSeconds',
-      (value) => {
-        const normalized = clampResetHoldSeconds(value);
-        resetHoldSecondsInput.value = normalized.toFixed(1);
-        updateResetHoldClearButton();
-      }
-    );
-
-    if (resetHoldSecondsClearBtn) {
-      resetHoldSecondsClearBtn.addEventListener('click', () => {
-        resetHoldSecondsInput.value = defaultSeconds.toFixed(1);
-        setResetHoldSecondsSetting(defaultSeconds);
-        updateResetHoldClearButton();
-      });
-    }
-
-    resetHoldSecondsInput.addEventListener('input', () => {
-      updateResetHoldClearButton();
-    });
-
-    resetHoldSecondsInput.addEventListener('change', () => {
-      const normalized = clampResetHoldSeconds(resetHoldSecondsInput.value);
-      resetHoldSecondsInput.value = normalized.toFixed(1);
-      setResetHoldSecondsSetting(normalized);
-      updateResetHoldClearButton();
-    });
-
-    // Ensure the initial UI reflects current settings (or defaults).
-    resetHoldSecondsInput.value = clampResetHoldSeconds(getResetHoldSecondsSetting()).toFixed(1);
-    updateResetHoldClearButton();
-  }
-
   // #endregion
 
   // #region Dropdown Rendering
@@ -136,8 +77,6 @@
   function flattenFunctionsData(groups) {
     const flat = [];
 
-    const requireToggleCandidates = globalThis.SCPI_REQUIRE_TOGGLE_CANDIDATES === true;
-
     if (Array.isArray(groups)) {
       groups.forEach(group => {
         const groupName = group.label || 'Other';
@@ -145,13 +84,6 @@
 
         options.forEach(opt => {
           const bindingType = String(opt.bindingType || '').toLowerCase();
-
-          if (requireToggleCandidates) {
-            const isToggleCandidate = opt && opt.details && opt.details.isToggleCandidate === true;
-            if (!isToggleCandidate) {
-              return;
-            }
-          }
 
           // Filter out unsupported options
           // TODO: When implementing full axis support, stop hiding axis-only options in the PI.

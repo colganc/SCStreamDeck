@@ -15,6 +15,19 @@ Notes:
 
 ---
 
+## v1.14.0.0 - Minor Release
+
+### Breaking Changes
+
+- **`Adaptive Key`, `Toggle Key` and `Telemetry Display` are removed**, as announced in v1.13.0.0. Keys of these types that are already placed stop working; replace them with a `Smart Key`: a key without conditions and with one press action behaves like an `Adaptive Key`, and rules replace the state of a `Toggle Key` and the single attribute of a `Telemetry Display`.
+- **The `Deprecated keys` section of the `Config` key is removed**, as there are no deprecated keys left.
+
+### Features / Improvements
+
+- **A template can be applied to the `Config` key**: its new **This key** section takes a text and a format template, and the key is drawn with the template's colors, image and flash.
+
+---
+
 ## v1.13.3.0 - Patch Release
 
 ### Bug Fixes

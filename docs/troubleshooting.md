@@ -45,13 +45,10 @@ If an in-game action is bound to `mouse1`…`mouse5`, Stream Deck-triggered inpu
 This is a Star Citizen (EAC) limitation with synthetic mouse events (`SendInput`) during relative mouse handling.
 Use a keyboard bind for Stream Deck actions for best reliability.
 
-## I can't see Adaptive Key / Toggle Key in the Multi Action list
+## I can't see Smart Key in the Multi Action list
 
 This has been disabled by default, if you want to enable it:
 
 1. Go to `%APPDATA%\Elgato\StreamDeck\Plugins\com.jarex985.scstreamdeck.sdPlugin\`.
 2. Open `manifest.json` in a text editor.
-3. Find the line with `"SupportedInMultiActions": false,` and change it to `"SupportedInMultiActions": true,`.
-
-!!! note
-    I would recommend not using Toggle Keys in Multi Actions, as their state management can lead to unexpected behavior. Adaptive Keys are generally safe to use in Multi Actions.
+3. Find the `Smart Key` action and change its `"SupportedInMultiActions": false,` to `"SupportedInMultiActions": true,`.

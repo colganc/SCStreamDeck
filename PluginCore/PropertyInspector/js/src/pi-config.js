@@ -448,26 +448,47 @@
     });
   }
 
-  // #region Deprecated keys
+  // #region This key's look
 
-  const deprecatedKeys = [];
+  const keyLook = {templateId: '', text: ''};
+  const keySetters = {};
 
-  function describeDeprecatedKey(key) {
-    const position = Number.isInteger(key.row) && Number.isInteger(key.column)
-      ? `row ${key.row + 1}, column ${key.column + 1}`
-      : 'multi action or dial';
-    return `${key.keyType} (${position})${key.function ? `: ${key.function}` : ''}`;
-  }
-
-  function renderDeprecatedKeys() {
-    const host = document.getElementById('deprecatedKeys');
+  function renderKeyLook() {
+    const host = document.getElementById('keyLook');
     if (!host) {
       return;
     }
 
-    host.replaceChildren(...(deprecatedKeys.length === 0
-      ? [el('span', {class: 'pi-rule__hint', text: 'No deprecated keys on the visible page.'})]
-      : deprecatedKeys.map((key) => el('div', {class: 'pi-rule__hint', text: describeDeprecatedKey(key)}))));
+    const known = state.templates.some((t) => t.id === keyLook.templateId);
+    const options = [['', 'None'], ...state.templates.map((t) => [t.id, displayName(t)])];
+    host.replaceChildren(
+      row('Text', textInput(keyLook.text, 'Key text', (value) => {
+        keyLook.text = value;
+        keySetters.text?.(value);
+      })),
+      row('Template', selectInput(options, known ? keyLook.templateId : '', (id) => {
+        keyLook.templateId = id;
+        keySetters.templateId?.(id);
+      }, 'pi-rule__select pi-rule__template'), 'Gives this key the colors, image and flash of a format template.'));
+  }
+
+  function useKeySetting(key) {
+    if (!globalThis.SDPIComponents?.useSettings) {
+      return;
+    }
+
+    const apply = (value) => {
+      const next = typeof value === 'string' ? value : '';
+      if (next !== keyLook[key]) {
+        keyLook[key] = next;
+        renderKeyLook();
+      }
+    };
+
+    const [get, set] = globalThis.SDPIComponents.useSettings(key, apply);
+    keySetters[key] = set;
+    Promise.resolve(get()).then(apply).catch(() => {
+    });
   }
 
   // #endregion
@@ -479,11 +500,6 @@
       baseFields = payload.telemetryFields;
       rebuildFields();
       renderGroupRules();
-    }
-
-    if (Array.isArray(payload?.deprecatedKeys)) {
-      deprecatedKeys.splice(0, deprecatedKeys.length, ...payload.deprecatedKeys);
-      renderDeprecatedKeys();
     }
   });
 
@@ -499,6 +515,7 @@
   useList('formatTemplates', 'templates', () => {
     renderTemplates();
     renderGroups();
+    renderKeyLook();
   });
   useList('templateGroups', 'groups', () => {
     renderGroups();
@@ -506,13 +523,15 @@
   });
   useList('templateGroupRules', 'rules', renderGroupRules);
   useDefaultGroup();
+  useKeySetting('templateId');
+  useKeySetting('text');
 
   SCPI?.util?.onDocumentReady?.(() => {
+    renderKeyLook();
     renderFlags();
     renderTemplates();
     renderGroups();
     renderGroupRules();
-    renderDeprecatedKeys();
     SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
   });
 

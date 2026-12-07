@@ -118,6 +118,15 @@
     <div class="pi-page-title">Config</div>
 
     <div class="pi-section">
+      <div class="pi-section__header">This key</div>
+      <div class="pi-telemetry-note">
+        Optional: give this key a look. Pick a format template for its colors, image and flash and enter the text to
+        show (<code>\n</code> is a new line). Without text and template the key keeps its default icon.
+      </div>
+      <div id="keyLook"></div>
+    </div>
+
+    <div class="pi-section">
       <div class="pi-section__header">Flags</div>
       <div class="pi-telemetry-note">
         A flag is an on/off switch shared by the telemetry keys. A rule of a Smart Key can test it in
@@ -153,8 +162,7 @@
     <div class="pi-section">
       <div class="pi-section__header">Template group rules</div>
       <div class="pi-telemetry-note">
-        Rules that activate a template group by themselves. Each rule has conditions like those of an Advanced
-        Telemetry Display rule (any attribute or flag; a rule without conditions always matches) and the group to
+        Rules that activate a template group by themselves. Each rule has conditions like those of a Smart Key rule (any attribute or flag; a rule without conditions always matches) and the group to
         activate. The rules are checked in order and the first one that matches wins. Without a fallback group, its
         group is activated when that rule becomes the matching one, so you can still switch groups by hand with the
         <b>GROUP</b> setting until the matching rule changes, and while no rule matches the active group stays as it
@@ -163,16 +171,6 @@
         key is not on a visible page.
       </div>
       <div id="groupRules"></div>
-    </div>
-
-    <div class="pi-section">
-      <div class="pi-section__header">Deprecated keys</div>
-      <div class="pi-telemetry-note">
-        Keys of a type that will be removed in a future version. Replace them before then. Stream Deck only loads the
-        keys that are visible (the current page of the current profile), so only those are listed here; open the other
-        pages and profiles to find the rest.
-      </div>
-      <div id="deprecatedKeys"></div>
     </div>
   </div>
 </div>
