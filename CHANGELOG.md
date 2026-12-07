@@ -15,6 +15,15 @@ Notes:
 
 ---
 
+## v1.13.3.0 - Patch Release
+
+### Bug Fixes
+
+- **Smart Key holds several actions**: when all press actions of a rule are Star Citizen actions without a delay, they are now pressed together and held until you release the key (before, only a single action was held and several were short taps).
+- **Smart Key without an attribute runs its press actions**: a Smart Key that reads no attribute (no primary attribute and no conditions except on flags) no longer waits for telemetry data, so its Star Citizen press actions run.
+
+---
+
 ## v1.13.2.0 - Patch Release
 
 ### Features / Improvements

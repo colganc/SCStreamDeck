@@ -25,6 +25,25 @@ public sealed class TelemetryRuleEvaluatorTests
     }
 
     [Fact]
+    public void ReadsTelemetry_IsFalseWithoutAttributesAndForFlagOnlyConditions()
+    {
+        TelemetryRuleEvaluator.ReadsTelemetry(new TelemetryDisplaySettings()).Should().BeFalse();
+
+        TelemetryDisplaySettings flagOnly = new()
+        {
+            Rules = [new TelemetryRule { Conditions = [new TelemetryCondition { FieldPath = TelemetryFlagService.PathPrefix + "x" }] }]
+        };
+        TelemetryRuleEvaluator.ReadsTelemetry(flagOnly).Should().BeFalse();
+
+        TelemetryRuleEvaluator.ReadsTelemetry(new TelemetryDisplaySettings { FieldPath = "ship.speed" }).Should().BeTrue();
+        TelemetryDisplaySettings condition = new()
+        {
+            Rules = [new TelemetryRule { Conditions = [new TelemetryCondition { FieldPath = "ship.speed" }] }]
+        };
+        TelemetryRuleEvaluator.ReadsTelemetry(condition).Should().BeTrue();
+    }
+
+    [Fact]
     public void FirstMatchingRuleWins()
     {
         TelemetryDisplaySettings settings = new()

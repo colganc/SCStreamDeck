@@ -97,6 +97,20 @@ public static class TelemetryRuleEvaluator
         return new TelemetryRuleMatch(fallback, -1, anyData);
     }
 
+    /// <summary>
+    ///     True when the key reads any telemetry attribute: a primary attribute or a rule condition that is not on a flag.
+    ///     A key that reads none has nothing to wait for, so its press actions do not depend on telemetry data.
+    /// </summary>
+    public static bool ReadsTelemetry(TelemetryDisplaySettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        return !string.IsNullOrWhiteSpace(settings.FieldPath) ||
+               settings.Rules.Any(r => r?.Conditions != null && r.Conditions.Any(c =>
+                   c != null && !string.IsNullOrWhiteSpace(c.FieldPath) &&
+                   !c.FieldPath.StartsWith(TelemetryFlagService.PathPrefix, StringComparison.Ordinal)));
+    }
+
     public static bool Matches(TelemetryRule rule, TelemetryValue value)
     {
         ArgumentNullException.ThrowIfNull(rule);

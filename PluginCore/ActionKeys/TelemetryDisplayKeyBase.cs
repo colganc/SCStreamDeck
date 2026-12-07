@@ -44,7 +44,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private DateTime _lastRenderUtc = DateTime.MinValue;
     private bool _dirty;
     private bool _disposed;
-    private string? _pressedFunction;
+    private string[]? _pressedFunctions;
     private VJoyAction? _pressedVJoy;
     private TelemetryRule? _flashRule;
     private int _flashMs;
@@ -130,7 +130,15 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             }
 
             IReadOnlyList<TelemetryPressAction> actions = (pressRule ?? match.Rule).GetPressActions();
-            if (!match.HasData)
+            TelemetryDisplaySettings display;
+            lock (_gate)
+            {
+                display = _display;
+            }
+
+            // A Smart Key that reads no attribute does not wait for telemetry.
+            bool needsData = _evaluator is not RuleKeyEvaluator || TelemetryRuleEvaluator.ReadsTelemetry(display);
+            if (!match.HasData && needsData)
             {
                 // Without telemetry only flags, vJoy and web pages work; Star Citizen actions need the game.
                 actions = actions.Where(a => a.IsLocalAction).ToList();
@@ -147,11 +155,16 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                 PlayClickSoundIfConfigured();
             }
 
-            if (actions is [{ DelayMs: null or <= 0, IsLocalAction: false } single])
+            if (actions.All(a => a is { DelayMs: null or <= 0, IsLocalAction: false }))
             {
-                // One immediate action behaves like Adaptive Key: key down now, key up when released (holds work).
-                Interlocked.Exchange(ref _pressedFunction, single.Function);
-                await ExecuteAsync(single.Function!, true).ConfigureAwait(false);
+                // Immediate actions behave like Adaptive Key: all keys down now, all keys up when released (holds work).
+                string[] functions = actions.Select(a => a.Function!).ToArray();
+                Interlocked.Exchange(ref _pressedFunctions, functions);
+                foreach (string function in functions)
+                {
+                    await ExecuteAsync(function, true).ConfigureAwait(false);
+                }
+
                 return;
             }
 
@@ -176,10 +189,16 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         try
         {
             // Release the action that was pressed, even if the active rule changed in between.
-            string? function = Interlocked.Exchange(ref _pressedFunction, null);
-            if (!string.IsNullOrWhiteSpace(function))
+            string[]? functions = Interlocked.Exchange(ref _pressedFunctions, null);
+            if (functions != null)
             {
-                await ExecuteAsync(function, false).ConfigureAwait(false);
+                foreach (string function in functions.Reverse())
+                {
+                    if (!string.IsNullOrWhiteSpace(function))
+                    {
+                        await ExecuteAsync(function, false).ConfigureAwait(false);
+                    }
+                }
             }
 
             if (Interlocked.Exchange(ref _pressedVJoy, null) is { } vjoy)
