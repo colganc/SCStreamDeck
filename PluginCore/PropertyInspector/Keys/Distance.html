@@ -173,8 +173,9 @@
         start braking to stop at the target distance, taking the deceleration recorded for your ship into account (see
         the Deceleration key) and 0.5 s of reaction time, the key shows the Alert look and then goes back to Off: when
         your speed drops below 100 m/s, when the target distance is reached, or after the maximum time below, whichever comes first. Press the key
-        while it runs to switch it off. The target distance is the <b>DIST</b> setting of the Setting keys (5 to 100 km,
-        default 10 km). Without a recorded run for the current ship there is no braking estimate: the key only alerts
+        while it runs to switch it off. The target distance is the <b>Target (km)</b> of this key; leave it empty to use the <b>DIST</b>
+        setting of the Setting keys (5 to 100 km, default 10 km). Use several Distance keys with different targets to have several
+        distances; they count independently. Without a recorded run for the current ship there is no braking estimate: the key only alerts
         when the target itself is reached. The game's telemetry server must be enabled.
       </div>
 
@@ -185,6 +186,16 @@
             <div class="pi-dropdown__input-row">
               <div class="pi-dropdown__input-wrapper">
                 <input aria-label="Label" id="labelInput" placeholder="Distance" type="text">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pi-picker-row">
+          <div class="pi-picker-label" title="The distance in kilometers to stop at, for this key only. Keys with different targets count independently. Empty = the DIST setting of the Setting keys.">Target (km)</div>
+          <div class="pi-dropdown">
+            <div class="pi-dropdown__input-row">
+              <div class="pi-dropdown__input-wrapper">
+                <input aria-label="Target distance in kilometers" id="distanceKmInput" min="0" placeholder="DIST setting" step="any" type="number">
               </div>
             </div>
           </div>

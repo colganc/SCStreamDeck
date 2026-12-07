@@ -2,8 +2,8 @@ namespace SCStreamDeck.Services.Telemetry;
 
 /// <summary>
 ///     Distance key: pressing it starts counting the distance travelled (like the Travel key) and the key shows the
-///     <b>Running</b> look. When the ship has to start braking to stop at the target distance (the DIST setting of the
-///     Setting keys), taking the recorded deceleration of the ship into account, it shows the <b>Alert</b> look until
+///     <b>Running</b> look. When the ship has to start braking to stop at the target distance (the key's own target,
+///     or else the DIST setting of the Setting keys), taking the recorded deceleration of the ship into account, it shows the <b>Alert</b> look until
 ///     the speed drops below 100 m/s, the target distance is reached or the configured maximum time has passed,
 ///     and then goes back to the <b>Off</b> look, which is the default. Pressing the key while it
 ///     runs or alerts switches it off. The <b>Unavailable</b> rules replace the looks while one of them matches; an
@@ -12,7 +12,7 @@ namespace SCStreamDeck.Services.Telemetry;
 ///     <see cref="StatePath" />, <see cref="MetersPath" />, <see cref="RemainingPath" /> and
 ///     <see cref="TargetPath" /> besides any telemetry attribute.
 /// </summary>
-public sealed class DistanceAlertEvaluator(DistanceAlertTracker tracker)
+public sealed class DistanceAlertEvaluator(DistanceAlertTrackers trackers)
     : ITelemetryKeyEvaluator, ITelemetryKeyTimeDriven, ITelemetryKeyPressHandler
 {
     public const string StatePath = "distance.state";
@@ -28,7 +28,12 @@ public sealed class DistanceAlertEvaluator(DistanceAlertTracker tracker)
 
     private const string DefaultLabel = "Distance";
 
-    private DistanceAlertTracker Tracker { get; } = tracker ?? throw new ArgumentNullException(nameof(tracker));
+    private readonly DistanceAlertTrackers _trackers = trackers ?? throw new ArgumentNullException(nameof(trackers));
+
+    // The tracker for the target of the latest settings; a key is always evaluated before it is pressed.
+    private DistanceAlertTracker? _tracker;
+
+    private DistanceAlertTracker Tracker => _tracker ??= _trackers.Get(null);
 
     public void OnKeyPressed() => Tracker.Toggle(DateTime.UtcNow);
 
@@ -37,6 +42,7 @@ public sealed class DistanceAlertEvaluator(DistanceAlertTracker tracker)
     {
         ArgumentNullException.ThrowIfNull(display);
 
+        _tracker = _trackers.Get(display.TargetKm);
         DistanceAlertReading reading = Tracker.Read(nowUtc, display.AlertDuration);
         bool active = reading.State != DistanceAlertState.Off;
 

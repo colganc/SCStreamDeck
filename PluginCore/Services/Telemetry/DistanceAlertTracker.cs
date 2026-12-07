@@ -27,10 +27,12 @@ public readonly record struct DistanceAlertReading(
 ///     speed drops below <see cref="AlertEndSpeed" /> (once it was at or above it during the alert), the target
 ///     distance is reached (when the alert came before it) or the alert lasted as long as asked, whichever happens
 ///     first. It listens to the telemetry itself while running or alerting, so it keeps counting when the keys
-///     are not on the visible page. Shared by all Distance keys.
+///     are not on the visible page. Shared by all Distance keys with the same target (see
+///     <see cref="DistanceAlertTrackers" />).
 /// </summary>
 public sealed class DistanceAlertTracker(
-    TelemetryService telemetry, DecelerationProfileService profiles, LiveSettingsService settings) : IDisposable
+    TelemetryService telemetry, DecelerationProfileService profiles, LiveSettingsService settings,
+    double? targetKm = null) : IDisposable
 {
     /// <summary>
     ///     Time a pilot needs to hear the alert and press the brake: the alert comes this many seconds earlier, which
@@ -63,8 +65,10 @@ public sealed class DistanceAlertTracker(
         }
     }
 
-    /// <summary>The target distance in meters, set with the DIST setting of the Setting keys.</summary>
-    public double TargetMeters => _settings.Get(LiveSettingsService.DistanceId) * 1000;
+    /// <summary>
+    ///     The target distance in meters: the one given for this tracker, otherwise the DIST setting of the Setting keys.
+    /// </summary>
+    public double TargetMeters => (targetKm ?? _settings.Get(LiveSettingsService.DistanceId)) * 1000;
 
     /// <summary>
     ///     The current values. An alert that lasted <paramref name="maxAlertDuration" /> or longer ends here, which
@@ -222,5 +226,46 @@ public sealed class DistanceAlertTracker(
         _subscription?.Dispose();
         _subscription = null;
         _previous = null;
+    }
+}
+
+/// <summary>
+///     The <see cref="DistanceAlertTracker" />s of the Distance keys: one per target distance, so keys set to
+///     different targets run independently while keys with the same target (or all without one, which follow the
+///     DIST setting) share their run.
+/// </summary>
+public sealed class DistanceAlertTrackers(
+    TelemetryService telemetry, DecelerationProfileService profiles, LiveSettingsService settings) : IDisposable
+{
+    private readonly object _gate = new();
+    // Keyed by the target in km; 0 stands for "follow the DIST setting".
+    private readonly Dictionary<double, DistanceAlertTracker> _trackers = [];
+
+    public DistanceAlertTracker Get(double? targetKm)
+    {
+        double key = targetKm ?? 0;
+        lock (_gate)
+        {
+            if (!_trackers.TryGetValue(key, out DistanceAlertTracker? tracker))
+            {
+                tracker = new DistanceAlertTracker(telemetry, profiles, settings, targetKm);
+                _trackers[key] = tracker;
+            }
+
+            return tracker;
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            foreach (DistanceAlertTracker tracker in _trackers.Values)
+            {
+                tracker.Dispose();
+            }
+
+            _trackers.Clear();
+        }
     }
 }

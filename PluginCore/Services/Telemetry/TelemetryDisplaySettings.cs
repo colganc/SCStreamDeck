@@ -273,6 +273,17 @@ public sealed class TelemetryDisplaySettings
     public TimeSpan AlertDuration =>
         TimeSpan.FromSeconds(Math.Clamp(AlertSeconds ?? DefaultAlertSeconds, MinAlertSeconds, MaxAlertSeconds));
 
+    /// <summary>
+    ///     Distance key: the target distance in kilometers for this key. Empty = the DIST setting of the Setting keys.
+    ///     Keys with different targets count independently.
+    /// </summary>
+    [JsonProperty("distanceKm")] public double? DistanceKm { get; set; }
+
+    [JsonIgnore]
+    public double? TargetKm =>
+        DistanceKm is { } km && double.IsFinite(km) && km > 0 ? Math.Min(km, MaxDistanceKm) : null;
+
+    public const double MaxDistanceKm = 10_000;
     public const int DefaultAlertSeconds = 30;
     public const int MinAlertSeconds = 1;
     public const int MaxAlertSeconds = 600;

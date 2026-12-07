@@ -59,7 +59,7 @@ public static class ServiceConfiguration
         services.AddSingleton<UecSessionTracker>();
         services.AddSingleton<TravelTracker>();
         services.AddSingleton<DecelerationProfileService>();
-        services.AddSingleton<DistanceAlertTracker>();
+        services.AddSingleton<DistanceAlertTrackers>();
         services.AddSingleton<TelemetryDebugRecorder>();
         services.AddSingleton<ITelemetryStreamSource, GrpcTelemetryStreamSource>();
         services.AddSingleton<TelemetryService>();

@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.1.0 - Patch Release
+
+### Features / Improvements
+
+- **Several distances on the `Distance` key**: the new optional **Target (km)** field sets the target distance of a single key. Keys with different targets count independently; an empty field keeps using the **DIST** setting.
+
+---
+
 ## v1.14.0.0 - Minor Release
 
 ### Breaking Changes
@@ -25,6 +33,8 @@ Notes:
 ### Features / Improvements
 
 - **A template can be applied to the `Config` key**: its new **This key** section takes a text and a format template, and the key is drawn with the template's colors, image and flash.
+
+---
 
 ---
 

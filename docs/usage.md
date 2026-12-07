@@ -150,7 +150,7 @@ The key needs the game's telemetry server to be enabled.
 
 Use `Distance` to get an alert at the moment you have to start braking in order to stop at a certain distance from where you pressed the key.
 
-1. Set the target distance with the **DIST** setting of the [Setting keys](#setting-keys): 5 to 100 km in steps of 5 km, default 10 km. The target is read while the key runs, so changing it takes effect at once.
+1. Set the target distance in the **Target (km)** field of the key's Property Inspector. Leave it empty to use the **DIST** setting of the [Setting keys](#setting-keys) instead (5 to 100 km in steps of 5 km, default 10 km; read while the key runs, so changing it takes effect at once).
 2. Drag `Distance` onto a key. In its Property Inspector set the **Max alert (s)** time (the longest the alert look stays, 1 to 600 seconds, default 30). The key has three looks, each with its own text, image, colors, **format template**, flash, sound and extra press actions:
     - **Off**: the default look, also shown after an alert (default text `{label}\n{target}`). Pressing the key starts counting.
     - **Running**: shown while counting (default text `Running\n{remaining}`). Pressing the key switches it off.
@@ -159,7 +159,7 @@ Use `Distance` to get an alert at the moment you have to start braking in order 
 3. The distance travelled is counted like on the `Travel` key (the speed integrated over time). The alert comes when the distance travelled plus the distance your ship needs to stop from its current speed reaches the target, 0.5 seconds earlier (the distance you cover at your current speed in that time) so you have time to react. The stopping distance comes from the deceleration recorded for the current ship, the same data as the `Deceleration` key uses (record runs there first; the DECEL setting arms a recording too). Without a recorded run for the current ship (or without a speed) there is no estimate, and the key only alerts when the target itself is reached; that alert ends when your speed drops below 100 m/s or after the maximum time.
 4. Texts can use `{state}`, `{distance}` (travelled), `{remaining}` (to the target), `{target}`, `{brake}` (the distance needed to stop now, `—` without an estimate), `{label}` and `{value:attribute.path}`. Conditions can test `Distance › State` (Off, Running, Alert), `Distance travelled (m)`, `Distance remaining (m)` and `Target distance (m)`, besides any telemetry attribute.
 
-The state is shared by all `Distance` keys. The key needs the game's telemetry server to be enabled.
+The state is shared by all `Distance` keys with the same target (all keys without a **Target (km)** share the DIST setting). For several distances, use several `Distance` keys with different **Target (km)** values; they count independently. The key needs the game's telemetry server to be enabled.
 
 ## Config Key and format templates
 

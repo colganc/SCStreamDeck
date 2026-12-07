@@ -285,6 +285,12 @@
     });
   }
 
+  const distanceKmInput = document.getElementById('distanceKmInput');
+  distanceKmInput?.addEventListener('input', () => {
+    const parsed = parseFloat(distanceKmInput.value);
+    save('distanceKm', Number.isFinite(parsed) && parsed > 0 ? Math.min(10000, parsed) : null);
+  });
+
   const alertSecondsInput = document.getElementById('alertSecondsInput');
   alertSecondsInput?.addEventListener('input', () => {
     const parsed = parseInt(alertSecondsInput.value, 10);
@@ -949,6 +955,11 @@
   });
   useSetting('deceleration', (v) => showDeceleration(v));
   if (DISTANCE) {
+    useSetting('distanceKm', (v) => {
+      if (distanceKmInput) {
+        distanceKmInput.value = Number.isFinite(v) ? String(v) : '';
+      }
+    });
     useSetting('alertSeconds', (v) => {
       if (alertSecondsInput) {
         alertSecondsInput.value = Number.isFinite(v) ? String(v) : '';

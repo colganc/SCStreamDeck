@@ -11,6 +11,7 @@ public sealed class DistanceAlertTests : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "sc-distance-" + Guid.NewGuid().ToString("N"));
     private readonly DecelerationProfileService _profiles;
     private readonly LiveSettingsService _settings;
+    private readonly DistanceAlertTrackers _trackers;
     private readonly DistanceAlertTracker _tracker;
 
     public DistanceAlertTests()
@@ -18,12 +19,13 @@ public sealed class DistanceAlertTests : IDisposable
         TelemetryService telemetry = new(new IdleSource());
         _profiles = new DecelerationProfileService(telemetry, () => Path.Combine(_directory, "profiles.json"));
         _settings = new LiveSettingsService(() => Path.Combine(_directory, "live-settings.json"));
-        _tracker = new DistanceAlertTracker(telemetry, _profiles, _settings);
+        _trackers = new DistanceAlertTrackers(telemetry, _profiles, _settings);
+        _tracker = _trackers.Get(null);
     }
 
     public void Dispose()
     {
-        _tracker.Dispose();
+        _trackers.Dispose();
         _profiles.Dispose();
         if (Directory.Exists(_directory))
         {
@@ -205,6 +207,31 @@ public sealed class DistanceAlertTests : IDisposable
     }
 
     [Fact]
+    public void ATargetOfTheKeyOverridesTheDistSettingAndRunsIndependently()
+    {
+        DistanceAlertTracker twenty = _trackers.Get(20);
+        _trackers.Get(20).Should().BeSameAs(twenty);
+        _trackers.Get(null).Should().BeSameAs(_tracker);
+        twenty.TargetMeters.Should().Be(20_000);
+        _tracker.TargetMeters.Should().Be(10_000);
+
+        twenty.Toggle(s_t0, 100, 0, Ship, false);
+        twenty.Read(s_t0, s_alert).State.Should().Be(DistanceAlertState.Running);
+        _tracker.Read(s_t0, s_alert).State.Should().Be(DistanceAlertState.Off);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(0.0, null)]
+    [InlineData(-5.0, null)]
+    [InlineData(25.5, 25.5)]
+    [InlineData(1e9, TelemetryDisplaySettings.MaxDistanceKm)]
+    public void TheTargetOfAKeyMustBePositive(double? configured, double? expected)
+    {
+        new TelemetryDisplaySettings { DistanceKm = configured }.TargetKm.Should().Be(expected);
+    }
+
+    [Fact]
     public void TheEvaluatorShowsTheLooksOfEachState()
     {
         System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentCulture;
@@ -221,7 +248,7 @@ public sealed class DistanceAlertTests : IDisposable
 
     private void AssertLooks()
     {
-        DistanceAlertEvaluator evaluator = new(_tracker);
+        DistanceAlertEvaluator evaluator = new(_trackers);
         TelemetryDisplaySettings display = new()
         {
             AlertSeconds = 5, AlertRule = new TelemetryRule { Text = "Brake {remaining}" }

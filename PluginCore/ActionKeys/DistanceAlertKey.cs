@@ -13,4 +13,4 @@ namespace SCStreamDeck.ActionKeys;
 [SuppressMessage("ReSharper", "UnusedType.Global", Justification = "Stream Deck action instantiated via SDK reflection")]
 [PluginActionId("com.jarex985.scstreamdeck.distancealert")]
 public sealed class DistanceAlertKey(SDConnection connection, InitialPayload payload)
-    : TelemetryDisplayKeyBase(connection, payload, new DistanceAlertEvaluator(ServiceLocator.GetService<DistanceAlertTracker>()));
+    : TelemetryDisplayKeyBase(connection, payload, new DistanceAlertEvaluator(ServiceLocator.GetService<DistanceAlertTrackers>()));
