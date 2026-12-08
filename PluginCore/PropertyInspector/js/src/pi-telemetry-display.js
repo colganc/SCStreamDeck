@@ -477,6 +477,10 @@
     card.appendChild(row('Flashes', flashTargetSelect(rule, saveRules), 'Which part blinks while flashing. Background and Everything switch to black while off.'));
     card.appendChild(row('Sets flags', renderSetFlags(rule),
       'Flags to switch on or off once when this rule becomes active. Flags are created on the Config key.'));
+    if (DISTANCE && section) {
+      card.appendChild(row('On activate', renderPressActions(rule, `${idPrefix}-enter`, 'enterActions'),
+        'Actions run automatically when the key switches to this look, without a key press.'));
+    }
     if (showPress) {
       card.appendChild(row('Press', renderPressAction(rule, idPrefix),
         ADVANCED ? 'Actions run, in order, when the key is pressed while this rule is active.'
@@ -588,17 +592,22 @@
       : renderFunctionPicker(rule, `${idPrefix}-function`, () => saveRules());
   }
 
-  // Advanced rules: an ordered list of actions, each with an optional delay before it.
-  function renderPressActions(rule, idPrefix) {
+  // Advanced rules: an ordered list of actions, each with an optional delay before it. `prop` is the rule property
+  // holding the list: "actions" (run on key press) or "enterActions" (run automatically when the rule becomes active).
+  function renderPressActions(rule, idPrefix, prop = 'actions') {
+    const onEnter = prop === 'enterActions';
     // A single legacy `function` becomes the first entry of the list.
-    if (!Array.isArray(rule.actions)) {
-      rule.actions = rule.function ? [{function: rule.function, delayMs: null}] : [];
+    if (!Array.isArray(rule[prop])) {
+      rule[prop] = !onEnter && rule.function ? [{function: rule.function, delayMs: null}] : [];
     }
-    rule.function = null;
+    if (!onEnter) {
+      rule.function = null;
+    }
+    const list = rule[prop];
 
     const wrap = el('div', {class: 'pi-rule__actions-list'});
 
-    rule.actions.forEach((action, index) => {
+    list.forEach((action, index) => {
       const line = el('div', {class: 'pi-rule__action'});
 
       const header = el('div', {class: 'pi-rule__action-header'}, [
@@ -611,15 +620,15 @@
           }, 'number')
         ]),
         el('button', {
-          class: 'file-picker-clear', type: 'button', title: 'Move up', text: '▲', onClick: () => moveAction(rule, index, -1)
+          class: 'file-picker-clear', type: 'button', title: 'Move up', text: '▲', onClick: () => moveAction(rule, index, -1, prop)
         }),
         el('button', {
-          class: 'file-picker-clear', type: 'button', title: 'Move down', text: '▼', onClick: () => moveAction(rule, index, 1)
+          class: 'file-picker-clear', type: 'button', title: 'Move down', text: '▼', onClick: () => moveAction(rule, index, 1, prop)
         }),
         el('button', {
           class: 'file-picker-clear', type: 'button', title: 'Remove action', text: 'X',
           onClick: () => {
-            rule.actions.splice(index, 1);
+            list.splice(index, 1);
             saveRules();
             renderRules();
           }
@@ -657,7 +666,7 @@
     wrap.appendChild(el('button', {
       class: 'pi-button', type: 'button', text: 'Add action',
       onClick: () => {
-        rule.actions.push({function: null, delayMs: null});
+        list.push({function: null, delayMs: null});
         saveRules();
         renderRules();
       }
@@ -665,7 +674,9 @@
 
     wrap.appendChild(el('span', {
       class: 'pi-rule__hint',
-      text: 'Actions run in order when the key is pressed (a single action without delay can be held). Flag, vJoy, Open URL and Reset UEC count actions also work without telemetry.'
+      text: onEnter
+        ? 'Actions run in order, once, whenever this look becomes active, without a key press. Flag, vJoy, Open URL and Reset UEC count actions also work without telemetry.'
+        : 'Actions run in order when the key is pressed (a single action without delay can be held). Flag, vJoy, Open URL and Reset UEC count actions also work without telemetry.'
     }));
 
     return wrap;
@@ -763,12 +774,13 @@
     ]);
   }
 
-  function moveAction(rule, index, delta) {
+  function moveAction(rule, index, delta, prop = 'actions') {
+    const list = rule[prop];
     const target = index + delta;
-    if (target < 0 || target >= rule.actions.length) {
+    if (target < 0 || target >= list.length) {
       return;
     }
-    [rule.actions[index], rule.actions[target]] = [rule.actions[target], rule.actions[index]];
+    [list[index], list[target]] = [list[target], list[index]];
     saveRules();
     renderRules();
   }

@@ -192,6 +192,25 @@ public sealed class TelemetryFlagServiceTests
     }
 
     [Fact]
+    public void GetEnterActions_KeepsValidActionsAndIgnoresThePressActions()
+    {
+        TelemetryRule rule = new()
+        {
+            Function = "v_toggle_vtol",
+            Actions = [new TelemetryPressAction { Function = "v_toggle_lights" }],
+            EnterActions =
+            [
+                new TelemetryPressAction { Flag = "a", FlagMode = TelemetryFlagMode.On },
+                new TelemetryPressAction { Function = "  " },
+                new TelemetryPressAction { Function = "v_toggle_landing_system" }
+            ]
+        };
+
+        rule.GetEnterActions().Select(a => a.Flag ?? a.Function).Should().Equal("a", "v_toggle_landing_system");
+        new TelemetryRule { Function = "v_toggle_lights" }.GetEnterActions().Should().BeEmpty();
+    }
+
+    [Fact]
     public void Tracker_ReportsWhenARuleBecomesActiveIncludingTheDefaultRule()
     {
         TelemetryRuleTransitionTracker tracker = new();

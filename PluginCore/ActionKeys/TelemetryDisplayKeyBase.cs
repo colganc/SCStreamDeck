@@ -224,6 +224,18 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
         try
         {
+            await RunActionsAsync(actions).ConfigureAwait(false);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _sequenceRunning, 0);
+        }
+    }
+
+    private async Task RunActionsAsync(IReadOnlyList<TelemetryPressAction> actions)
+    {
+        try
+        {
             CancellationToken token = _lifetime.Token;
             foreach (TelemetryPressAction action in actions)
             {
@@ -270,10 +282,6 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         catch (Exception ex)
         {
             Log.Err($"{GetType().Name}: action sequence failed: {ex.Message}", ex);
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _sequenceRunning, 0);
         }
     }
 
@@ -417,12 +425,22 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     {
         try
         {
-            (TelemetryRuleMatch match, TelemetryRenderModel model, _, _) = EvaluateCurrent();
+            (TelemetryRuleMatch match, TelemetryRenderModel model, bool disabled, _) = EvaluateCurrent();
 
             string? sound = _transitions.OnEvaluated(match, out bool entered);
             if (sound != null && _liveSettings.SoundsEnabled)
             {
                 _ = Task.Run(() => PlaySoundFile(sound));
+            }
+
+            if (entered && !disabled)
+            {
+                IReadOnlyList<TelemetryPressAction> enterActions = match.Rule.GetEnterActions();
+                if (enterActions.Count > 0)
+                {
+                    Log.Info($"{GetType().Name}: rule became active, {enterActions.Count} automatic action(s) to run");
+                    _ = RunActionsAsync(enterActions);
+                }
             }
 
             if (entered && _flags.Apply(match.Rule.SetFlags))

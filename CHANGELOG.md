@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.2.0 - Patch Release
+
+### Features / Improvements
+
+- **Automatic actions on the `Distance` key**: the Off, Running and Alert looks each have a new **On activate** list of actions (Star Citizen actions, flags, vJoy, Open URL) that run once whenever the key switches to that look, without a key press.
+
+---
+
 ## v1.14.1.0 - Patch Release
 
 ### Features / Improvements

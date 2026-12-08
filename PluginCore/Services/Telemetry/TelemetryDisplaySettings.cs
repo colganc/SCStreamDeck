@@ -127,9 +127,7 @@ public sealed class TelemetryRule
     /// </summary>
     public IReadOnlyList<TelemetryPressAction> GetPressActions()
     {
-        List<TelemetryPressAction> configured = (Actions ?? [])
-            .Where(a => a != null && (a.IsLocalAction || !string.IsNullOrWhiteSpace(a.Function)))
-            .ToList();
+        List<TelemetryPressAction> configured = ValidActions(Actions);
 
         if (configured.Count > 0)
         {
@@ -138,6 +136,19 @@ public sealed class TelemetryRule
 
         return string.IsNullOrWhiteSpace(Function) ? [] : [new TelemetryPressAction { Function = Function }];
     }
+
+    /// <summary>
+    ///     Actions that run automatically, in order, once whenever this rule becomes the active one, without a key
+    ///     press (Distance key looks).
+    /// </summary>
+    [JsonProperty("enterActions")] public List<TelemetryPressAction>? EnterActions { get; set; }
+
+    public IReadOnlyList<TelemetryPressAction> GetEnterActions() => ValidActions(EnterActions);
+
+    private static List<TelemetryPressAction> ValidActions(List<TelemetryPressAction>? actions) =>
+        (actions ?? [])
+        .Where(a => a != null && (a.IsLocalAction || !string.IsNullOrWhiteSpace(a.Function)))
+        .ToList();
 
     /// <summary>
     ///     Flags to change when this rule becomes the active one (like <see cref="SoundPath" />, once per activation).
