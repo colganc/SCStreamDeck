@@ -9,6 +9,9 @@ public interface IVJoyDriver
     /// <summary>Whether the vJoy driver is installed and enabled.</summary>
     bool IsAvailable { get; }
 
+    /// <summary>Whether the device is configured in vJoy, whoever uses it. Quiet when vJoy is not installed.</summary>
+    bool DeviceExists(int device);
+
     /// <summary>Takes ownership of the device. Returns false when it is missing or used by another application.</summary>
     bool Acquire(int device);
 

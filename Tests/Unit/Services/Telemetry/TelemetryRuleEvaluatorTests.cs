@@ -1,5 +1,6 @@
 using FluentAssertions;
 using SCStreamDeck.Services.Telemetry;
+using SCStreamDeck.Services.VJoy;
 
 namespace Tests.Unit.Services.Telemetry;
 
@@ -34,6 +35,12 @@ public sealed class TelemetryRuleEvaluatorTests
             Rules = [new TelemetryRule { Conditions = [new TelemetryCondition { FieldPath = TelemetryFlagService.PathPrefix + "x" }] }]
         };
         TelemetryRuleEvaluator.ReadsTelemetry(flagOnly).Should().BeFalse();
+
+        TelemetryDisplaySettings vjoyOnly = new()
+        {
+            Rules = [new TelemetryRule { Conditions = [new TelemetryCondition { FieldPath = VJoyService.AxisPath(1, "x") }] }]
+        };
+        TelemetryRuleEvaluator.ReadsTelemetry(vjoyOnly).Should().BeFalse();
 
         TelemetryRuleEvaluator.ReadsTelemetry(new TelemetryDisplaySettings { FieldPath = "ship.speed" }).Should().BeTrue();
         TelemetryDisplaySettings condition = new()

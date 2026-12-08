@@ -39,7 +39,8 @@ internal static class ActionDependencies
         ServiceLocator.GetService<TelemetryTemplateService>(),
         ServiceLocator.GetService<TelemetryFlagService>(),
         ServiceLocator.GetService<TemplateGroupRuleService>(),
-        ServiceLocator.GetService<ITelemetrySchemaProvider>());
+        ServiceLocator.GetService<ITelemetrySchemaProvider>(),
+        ServiceLocator.GetService<VJoyService>());
 
     public static TelemetryDebugKeyDependencies ForTelemetryDebugKey() => new(
         ServiceLocator.GetService<TelemetryService>(),
@@ -52,7 +53,8 @@ internal sealed record ConfigKeyDependencies(
     TelemetryTemplateService Templates,
     TelemetryFlagService Flags,
     TemplateGroupRuleService GroupRules,
-    ITelemetrySchemaProvider Schemas);
+    ITelemetrySchemaProvider Schemas,
+    VJoyService VJoy);
 
 internal sealed record TelemetryKeyDependencies(
     TelemetryService Telemetry,

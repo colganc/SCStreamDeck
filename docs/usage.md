@@ -51,6 +51,8 @@ In the **Press** list of a rule, change the action type from `Star Citizen actio
 
 vJoy actions can be mixed with other actions and delays in one list and work without telemetry. The device is taken over when first used and stays with the plugin until Stream Deck stops it; in Star Citizen, bind the vJoy device in the controls menu. If the driver is missing or the device, axis or button is not enabled, nothing happens and the reason is written to the plugin log.
 
+**Rules can test the last value set on vJoy.** The attribute list of a condition (on Smart Key rules and on the Config key's template group rules) has a **vJoy** group with every axis and button of the devices configured in vJoy: `Device 1 axis X (%)` is a number from 0 to 100, `Device 1 button 3` is on or off. The values are the ones the plugin last set, so an axis or button that was not set since Stream Deck started has no value and a condition on it is not met. A key and the template group rules are checked again right after each vJoy change, so a rule can, for example, switch the look of a key depending on the throttle preset you chose.
+
 ### Open URL actions
 
 A press action can open a web page in your default browser (a new tab when a browser window is already open), for example the wiki page of the ship you are flying.

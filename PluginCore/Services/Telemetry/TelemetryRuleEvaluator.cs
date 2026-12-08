@@ -1,4 +1,5 @@
 using System.Globalization;
+using SCStreamDeck.Services.VJoy;
 
 namespace SCStreamDeck.Services.Telemetry;
 
@@ -88,18 +89,24 @@ public static class TelemetryRuleEvaluator
             }
         }
 
-        // Flags always have a value and a cut-off that is UNAVAILABLE says the game sends nothing, so neither
-        // says whether telemetry arrives.
+        // Flags and vJoy values always have a value (when set) and a cut-off that is UNAVAILABLE says the game sends
+        // nothing, so none of them says whether telemetry arrives.
         bool anyData = primary.HasValue ||
                        settings.Rules.Any(r => r?.Conditions != null && r.Conditions.Any(c =>
-                           c?.FieldPath != null && !c.FieldPath.StartsWith(TelemetryFlagService.PathPrefix, StringComparison.Ordinal) &&
+                           c?.FieldPath != null && !IsLocalPath(c.FieldPath) &&
                            get(c.FieldPath) is { } value && !TelemetryCalculatedAttributes.IsUnavailable(value)));
         return new TelemetryRuleMatch(fallback, -1, anyData);
     }
 
+    /// <summary>True for an attribute that the plugin keeps itself (a flag or a vJoy value), not game telemetry.</summary>
+    public static bool IsLocalPath(string? path) =>
+        path != null &&
+        (path.StartsWith(TelemetryFlagService.PathPrefix, StringComparison.Ordinal) ||
+         path.StartsWith(VJoyService.PathPrefix, StringComparison.Ordinal));
+
     /// <summary>
-    ///     True when the key reads any telemetry attribute: a primary attribute or a rule condition that is not on a flag.
-    ///     A key that reads none has nothing to wait for, so its press actions do not depend on telemetry data.
+    ///     True when the key reads any telemetry attribute: a primary attribute or a rule condition that is not on a flag
+    ///     or a vJoy value. A key that reads none has nothing to wait for, so its press actions do not depend on telemetry data.
     /// </summary>
     public static bool ReadsTelemetry(TelemetryDisplaySettings settings)
     {
@@ -107,8 +114,7 @@ public static class TelemetryRuleEvaluator
 
         return !string.IsNullOrWhiteSpace(settings.FieldPath) ||
                settings.Rules.Any(r => r?.Conditions != null && r.Conditions.Any(c =>
-                   c != null && !string.IsNullOrWhiteSpace(c.FieldPath) &&
-                   !c.FieldPath.StartsWith(TelemetryFlagService.PathPrefix, StringComparison.Ordinal)));
+                   c != null && !string.IsNullOrWhiteSpace(c.FieldPath) && !IsLocalPath(c.FieldPath)));
     }
 
     public static bool Matches(TelemetryRule rule, TelemetryValue value)

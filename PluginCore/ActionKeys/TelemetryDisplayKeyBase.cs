@@ -74,6 +74,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _schemas.Changed += OnSchemaChanged;
         _templates.Changed += OnTemplatesChanged;
         _flags.Changed += OnFlagsChanged;
+        _vjoy.Changed += OnFlagsChanged;
         _liveSettings.Changed += OnLiveSettingsChanged;
         _schemas.EnsureRefreshStarted();
         RequestGlobalSettings();
@@ -297,6 +298,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _schemas.Changed -= OnSchemaChanged;
         _templates.Changed -= OnTemplatesChanged;
         _flags.Changed -= OnFlagsChanged;
+        _vjoy.Changed -= OnFlagsChanged;
         _liveSettings.Changed -= OnLiveSettingsChanged;
         Connection.OnPropertyInspectorDidAppear -= OnPropertyInspectorDidAppear;
         Connection.OnSendToPlugin -= OnSendToPlugin;
@@ -372,6 +374,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
     private void OnTemplatesChanged() => Refresh(false);
 
+    // A flag or a vJoy value changed: rules that test them can match another look.
     private void OnFlagsChanged() => Refresh(false);
 
     // A cut-off or the selected setting changed: calculated attributes and the Setting keys show it right away.
@@ -407,7 +410,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         }
 
         DateTime now = DateTime.UtcNow;
-        TelemetrySnapshot? telemetry = _flags.Overlay(_telemetry.Snapshot);
+        TelemetrySnapshot? telemetry = _vjoy.Overlay(_flags.Overlay(_telemetry.Snapshot));
         TelemetryEvaluation evaluation = _evaluator.Evaluate(
             display,
             TelemetryCalculatedAttributes.Overlay(telemetry, _liveSettings.Calculated, _uec.Observe(telemetry, now)?.Change),
@@ -582,7 +585,8 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         {
             Connection.SendToPropertyInspectorAsync(new JObject
             {
-                ["telemetryFields"] = JArray.FromObject(_schemas.Current.Fields.Concat(TelemetryCalculatedAttributes.Fields).ToList())
+                ["telemetryFields"] = JArray.FromObject(_schemas.Current.Fields.Concat(TelemetryCalculatedAttributes.Fields).ToList()),
+                ["vjoyFields"] = JArray.FromObject(_vjoy.GetFields())
             });
         }
         catch (Exception ex)

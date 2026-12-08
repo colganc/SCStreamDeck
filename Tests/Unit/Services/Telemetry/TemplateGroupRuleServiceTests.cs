@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Newtonsoft.Json.Linq;
 using SCStreamDeck.Services.Telemetry;
+using SCStreamDeck.Services.VJoy;
 
 namespace Tests.Unit.Services.Telemetry;
 
@@ -11,6 +12,7 @@ public sealed class TemplateGroupRuleServiceTests : IDisposable
     private readonly TelemetryFlagService _flags;
     private readonly TemplateGroupRuleService _service;
     private readonly TelemetryService _telemetry = new(new IdleSource());
+    private readonly VJoyService _vjoy = new(new StubVJoyDriver());
 
     public TemplateGroupRuleServiceTests()
     {
@@ -19,7 +21,7 @@ public sealed class TemplateGroupRuleServiceTests : IDisposable
         _flags = new TelemetryFlagService(() => Path.Combine(_directory, TelemetryFlagService.BackupFileName));
         _flags.Update([new TelemetryFlag { Id = "combat" }, new TelemetryFlag { Id = "mining" }]);
         _service = new TemplateGroupRuleService(
-            _telemetry, _templates, _flags, new LiveSettingsService(() => Path.Combine(_directory, "live.json")),
+            _telemetry, _templates, _flags, _vjoy, new LiveSettingsService(() => Path.Combine(_directory, "live.json")),
             () => Path.Combine(_directory, TemplateGroupRuleService.BackupFileName));
     }
 
@@ -27,6 +29,7 @@ public sealed class TemplateGroupRuleServiceTests : IDisposable
     {
         _service.Dispose();
         _telemetry.Dispose();
+        _vjoy.Dispose();
         if (Directory.Exists(_directory))
         {
             Directory.Delete(_directory, true);
@@ -43,7 +46,46 @@ public sealed class TemplateGroupRuleServiceTests : IDisposable
         }
     }
 
+    private sealed class StubVJoyDriver : IVJoyDriver
+    {
+        public bool IsAvailable => true;
+        public bool DeviceExists(int device) => true;
+        public bool Acquire(int device) => true;
+        public void Relinquish(int device)
+        {
+        }
+
+        public bool TryGetAxisRange(int device, int axis, out int min, out int max)
+        {
+            min = 0;
+            max = 100;
+            return true;
+        }
+
+        public bool SetAxis(int device, int axis, int value) => true;
+        public int GetButtonCount(int device) => 8;
+        public bool SetButton(int device, int button, bool pressed) => true;
+    }
+
     private static TelemetryTemplateGroup Group(string id, string name) => new() { Id = id, Name = name, Templates = [] };
+
+    [Fact]
+    public void RulesCanTestTheLastValueSetOnVJoy()
+    {
+        _service.Update(
+        [
+            new TemplateGroupRule
+            {
+                Id = "gear",
+                Group = "g1",
+                Conditions = [new TelemetryCondition { FieldPath = VJoyService.AxisPath(1, "x"), Op = "gt", Value = "60" }]
+            }
+        ]);
+        _templates.ActiveGroupName.Should().Be("Default", "the axis was not set yet");
+
+        _vjoy.Apply(new VJoyAction { Target = "axis", Axis = "x", Mode = "set", Value = 80 });
+        _templates.ActiveGroupName.Should().Be("Combat", "the rule is checked right after vJoy changed");
+    }
 
     private static TemplateGroupRule WhenFlag(string flag, string group) => new()
     {

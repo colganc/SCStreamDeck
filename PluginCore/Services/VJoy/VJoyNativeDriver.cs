@@ -15,6 +15,7 @@ public sealed class VJoyNativeDriver : IVJoyDriver, IDisposable
 
     private const int StatusOwn = 0;
     private const int StatusFree = 1;
+    private const int StatusBusy = 2;
 
     private readonly object _gate = new();
     private nint _library;
@@ -28,6 +29,9 @@ public sealed class VJoyNativeDriver : IVJoyDriver, IDisposable
             return native != null && native.VJoyEnabled() != 0;
         }
     }
+
+    public bool DeviceExists(int device) =>
+        GetNative(quiet: true)?.GetVJDStatus((uint)device) is StatusOwn or StatusFree or StatusBusy;
 
     public bool Acquire(int device)
     {
@@ -81,7 +85,7 @@ public sealed class VJoyNativeDriver : IVJoyDriver, IDisposable
         }
     }
 
-    private NativeFunctions? GetNative()
+    private NativeFunctions? GetNative(bool quiet = false)
     {
         lock (_gate)
         {
@@ -96,7 +100,11 @@ public sealed class VJoyNativeDriver : IVJoyDriver, IDisposable
                 string? path = FindLibrary();
                 if (path == null)
                 {
-                    Log.Warn("[VJoy] vJoyInterface.dll not found. Is vJoy installed?");
+                    if (!quiet)
+                    {
+                        Log.Warn("[VJoy] vJoyInterface.dll not found. Is vJoy installed?");
+                    }
+
                     return null;
                 }
 

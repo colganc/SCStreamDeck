@@ -8,6 +8,7 @@ using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Telemetry;
+using SCStreamDeck.Services.VJoy;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -24,6 +25,7 @@ public sealed class ConfigKey : KeyAndEncoderBase
     private readonly TelemetryFlagService _flags;
     private readonly TemplateGroupRuleService _groupRules;
     private readonly ITelemetrySchemaProvider _schemas;
+    private readonly VJoyService _vjoy;
     private readonly TelemetryKeyRenderer _renderer = new();
     private readonly Timer _flashTimer;
     private readonly object _gate = new();
@@ -42,6 +44,7 @@ public sealed class ConfigKey : KeyAndEncoderBase
         _flags = deps.Flags;
         _groupRules = deps.GroupRules;
         _schemas = deps.Schemas;
+        _vjoy = deps.VJoy;
         _flashTimer = new Timer(_ => Render(), null, Timeout.Infinite, Timeout.Infinite);
         ApplySettings(payload.Settings);
 
@@ -247,14 +250,15 @@ public sealed class ConfigKey : KeyAndEncoderBase
         }
     }
 
-    // The attributes group rules can test: the game's, the calculated ones; the PI adds the flags itself.
+    // The attributes group rules can test: the game's, the calculated ones and the vJoy ones; the PI adds the flags itself.
     private void SendFieldsToPropertyInspector()
     {
         try
         {
             Connection.SendToPropertyInspectorAsync(new JObject
             {
-                ["telemetryFields"] = JArray.FromObject(_schemas.Current.Fields.Concat(TelemetryCalculatedAttributes.Fields).ToList())
+                ["telemetryFields"] = JArray.FromObject(_schemas.Current.Fields.Concat(TelemetryCalculatedAttributes.Fields).ToList()),
+                ["vjoyFields"] = JArray.FromObject(_vjoy.GetFields())
             });
         }
         catch (Exception ex)

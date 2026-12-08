@@ -1,15 +1,22 @@
 using SCStreamDeck.Logging;
+using SCStreamDeck.Services.Telemetry;
 
 namespace SCStreamDeck.Services.VJoy;
 
 /// <summary>
 ///     Runs vJoy actions: sets or nudges axes and presses buttons on a vJoy virtual joystick. Devices are acquired when
 ///     first used and kept until the plugin stops, so the game sees one steady device. vJoy cannot report an axis
-///     position, so the service remembers the positions it set (a nudge of an axis not set yet starts at the center).
+///     position, so the service remembers the values it set (a nudge of an axis not set yet starts at the center).
+///     Rules can read those values as the attributes <c>vjoy.&lt;device&gt;.&lt;axis&gt;</c> (percent) and
+///     <c>vjoy.&lt;device&gt;.button&lt;n&gt;</c> (pressed), see <see cref="Overlay" />.
 /// </summary>
 public sealed class VJoyService(IVJoyDriver driver) : IDisposable
 {
+    public const string PathPrefix = "vjoy.";
     public static readonly TimeSpan PulseDuration = TimeSpan.FromMilliseconds(50);
+
+    private const string Part = "vjoy";
+    private const string Group = "vJoy";
 
     private readonly object _gate = new();
     private readonly HashSet<int> _owned = [];
@@ -18,6 +25,85 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
 
     public VJoyService() : this(new VJoyNativeDriver())
     {
+    }
+
+    /// <summary>Raised after a write that set an axis or a button.</summary>
+    public event Action? Changed;
+
+    public static string AxisPath(int device, string axisName) => $"{PathPrefix}{device}.{axisName.ToLowerInvariant()}";
+
+    public static string ButtonPath(int device, int button) => $"{PathPrefix}{device}.button{button}";
+
+    /// <summary>
+    ///     The attributes of the devices, axes and buttons that are configured in vJoy, for the attribute lists of the
+    ///     Property Inspector. Empty when vJoy is not installed.
+    /// </summary>
+    public IReadOnlyList<TelemetryField> GetFields()
+    {
+        List<TelemetryField> fields = [];
+        for (int device = 1; device <= VJoyAction.MaxDevice; device++)
+        {
+            if (!driver.DeviceExists(device))
+            {
+                continue;
+            }
+
+            foreach (string axis in VJoyAction.AxisNames)
+            {
+                if (driver.TryGetAxisRange(device, VJoyAction.UsageOf(axis)!.Value, out _, out _))
+                {
+                    fields.Add(new TelemetryField(
+                        AxisPath(device, axis), $"Device {device} axis {axis.ToUpperInvariant()} (%)", Group,
+                        TelemetryValueKind.Number, false, null));
+                }
+            }
+
+            int buttons = Math.Min(driver.GetButtonCount(device), VJoyAction.MaxButton);
+            for (int button = 1; button <= buttons; button++)
+            {
+                fields.Add(new TelemetryField(
+                    ButtonPath(device, button), $"Device {device} button {button}", Group,
+                    TelemetryValueKind.Boolean, false, null));
+            }
+        }
+
+        return fields;
+    }
+
+    /// <summary>
+    ///     The snapshot with the last values set on vJoy added as the part <c>vjoy</c>: axes in percent (0 = minimum,
+    ///     100 = maximum) and buttons as pressed or not. An axis or button that was not set since the plugin started
+    ///     has no value, so a condition on it is false.
+    /// </summary>
+    public TelemetrySnapshot? Overlay(TelemetrySnapshot? snapshot)
+    {
+        Dictionary<string, TelemetryValue> values = new(StringComparer.Ordinal);
+        lock (_gate)
+        {
+            if (_axisPercent.Count == 0 && _buttons.Count == 0)
+            {
+                return snapshot;
+            }
+
+            foreach (string axis in VJoyAction.AxisNames)
+            {
+                int usage = VJoyAction.UsageOf(axis)!.Value;
+                foreach (((int device, int known), double percent) in _axisPercent)
+                {
+                    if (known == usage)
+                    {
+                        values[AxisPath(device, axis)] = new TelemetryValue(TelemetryValueKind.Number, percent);
+                    }
+                }
+            }
+
+            foreach (((int device, int button), bool pressed) in _buttons)
+            {
+                values[ButtonPath(device, button)] = new TelemetryValue(TelemetryValueKind.Boolean, Boolean: pressed);
+            }
+        }
+
+        return (snapshot ?? TelemetrySnapshot.Empty).WithPart(Part, values);
     }
 
     public void Dispose()
@@ -34,6 +120,7 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
 
         (driver as IDisposable)?.Dispose();
     }
+
 
     /// <summary>
     ///     Runs a complete action. Pulse and hold buttons are pressed and released after <see cref="PulseDuration" />.
@@ -81,15 +168,19 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
 
         // Logged before taking the lock: if a native call hangs, the last "Running" line without a result shows where.
         Log.Info($"[VJoy] Running {action}");
+        bool applied;
         lock (_gate)
         {
-            if (!EnsureOwned(action.EffectiveDevice))
-            {
-                return false;
-            }
-
-            return action.IsButton ? ApplyButtonLocked(action) : ApplyAxisLocked(action);
+            applied = EnsureOwned(action.EffectiveDevice) &&
+                      (action.IsButton ? ApplyButtonLocked(action) : ApplyAxisLocked(action));
         }
+
+        if (applied)
+        {
+            Changed?.Invoke();
+        }
+
+        return applied;
     }
 
     /// <summary>Presses or releases the button of an action, used for hold and pulse buttons.</summary>
@@ -104,10 +195,18 @@ public sealed class VJoyService(IVJoyDriver driver) : IDisposable
         }
 
         Log.Info($"[VJoy] {(pressed ? "Pressing" : "Releasing")} {action}");
+        bool written;
         lock (_gate)
         {
-            return EnsureOwned(action.EffectiveDevice) && WriteButtonLocked(action.EffectiveDevice, action.Button!.Value, pressed);
+            written = EnsureOwned(action.EffectiveDevice) && WriteButtonLocked(action.EffectiveDevice, action.Button!.Value, pressed);
         }
+
+        if (written)
+        {
+            Changed?.Invoke();
+        }
+
+        return written;
     }
 
     private bool ApplyAxisLocked(VJoyAction action)

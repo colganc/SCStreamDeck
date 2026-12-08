@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.3.0 - Patch Release
+
+### Features / Improvements
+
+- **Rules can test the last value set on vJoy**: the attribute list of conditions (Smart Key rules and Config key template group rules) has a new **vJoy** group with the axes (0-100 %) and buttons of the configured vJoy devices. The values are the ones the plugin last set; keys and template group rules react right after each vJoy change.
+
+---
+
 ## v1.14.2.0 - Patch Release
 
 ### Features / Improvements

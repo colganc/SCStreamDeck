@@ -330,12 +330,13 @@
 
   // #region Template group rules
 
-  // Attributes group rules can test: the game's and the calculated ones (sent by the plugin) plus the flags.
+  // Attributes group rules can test: the game's, the calculated and the vJoy ones (sent by the plugin) plus the flags.
   let baseFields = [];
+  let vjoyFields = [];
   let fields = [];
 
   function rebuildFields() {
-    fields = baseFields.concat(state.flags.map((f) => ({
+    fields = baseFields.concat(vjoyFields, state.flags.map((f) => ({
       path: `flag.${f.id}`, label: displayName(f), group: 'Flags', kind: 'Boolean', isInteger: false, enumValues: null
     })));
   }
@@ -498,6 +499,7 @@
   SCPI?.bus?.on?.((payload) => {
     if (Array.isArray(payload?.telemetryFields)) {
       baseFields = payload.telemetryFields;
+      vjoyFields = Array.isArray(payload.vjoyFields) ? payload.vjoyFields : [];
       rebuildFields();
       renderGroupRules();
     }

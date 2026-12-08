@@ -68,8 +68,9 @@
     {key: 'discardedRule', id: 'discarded', title: 'Discarded (shown for a few seconds after a run was dropped)', placeholder: 'Discarded\\n{reason}'}
   ];
 
-  // Attributes the plugin reports plus the pseudo attributes of this page; flags are added for conditions.
+  // Attributes the plugin reports plus the pseudo attributes of this page; flags and vJoy values are added for conditions.
   let baseFields = [];
+  let vjoyFields = [];
   let fields = [];
 
   function flagName(flag) {
@@ -82,7 +83,7 @@
         path: `flag.${f.id}`, label: flagName(f), group: 'Flags', kind: 'Boolean', isInteger: false, enumValues: null
       }))
       : [];
-    fields = baseFields.concat(flagFields);
+    fields = baseFields.concat(ADVANCED ? vjoyFields : [], flagFields);
   }
 
   // Pseudo attributes of the deceleration estimate that rules can test (resolved by the plugin).
@@ -888,6 +889,10 @@
   }
 
   SCPI?.bus?.on?.((payload) => {
+    if (Array.isArray(payload?.vjoyFields)) {
+      vjoyFields = payload.vjoyFields;
+    }
+
     if (Array.isArray(payload?.telemetryFields)) {
       populateFields(payload.telemetryFields);
     }

@@ -46,6 +46,12 @@ public sealed class VJoyAction
     private static readonly string[] s_axisModes = [VJoyMode.Set, VJoyMode.Increase, VJoyMode.Decrease];
     private static readonly string[] s_buttonModes = [VJoyMode.Pulse, VJoyMode.Hold, VJoyMode.Toggle, VJoyMode.On, VJoyMode.Off];
 
+    /// <summary>The axis names in the order of their vJoy axis ids.</summary>
+    public static IReadOnlyList<string> AxisNames { get; } = s_axisUsages.OrderBy(pair => pair.Value).Select(pair => pair.Key).ToList();
+
+    /// <summary>The vJoy axis id of an axis name, or null when the name is not a known axis.</summary>
+    public static int? UsageOf(string axisName) => s_axisUsages.TryGetValue(axisName, out int usage) ? usage : null;
+
     /// <summary>vJoy device number, 1-16 (default 1).</summary>
     [JsonProperty("device")] public int? Device { get; set; }
 

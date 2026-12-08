@@ -13,6 +13,7 @@ public sealed class VJoyServiceTests
     {
         public bool IsAvailable { get; set; } = true;
         public bool CanAcquire { get; set; } = true;
+        public HashSet<int> Devices { get; } = [1];
         public int Buttons { get; set; } = 32;
         public int AxisMin { get; set; }
         public int AxisMax { get; set; } = 32767;
@@ -20,6 +21,8 @@ public sealed class VJoyServiceTests
         public List<int> Acquired { get; } = [];
         public Dictionary<int, int> AxisValues { get; } = [];
         public List<(int Button, bool Pressed)> ButtonWrites { get; } = [];
+
+        public bool DeviceExists(int device) => Devices.Contains(device);
 
         public bool Acquire(int device)
         {
@@ -97,6 +100,47 @@ public sealed class VJoyServiceTests
 
         service.Apply(Axis("increase", 100));
         driver.AxisValues[AxisX].Should().Be(1000);
+    }
+
+    [Fact]
+    public void Overlay_ExposesTheLastSetValuesAsAttributesAndChangedFiresOnWrites()
+    {
+        VJoyService service = new(new FakeDriver { AxisMax = 1000 });
+        int changes = 0;
+        service.Changed += () => changes++;
+
+        TelemetrySnapshot? original = TelemetrySnapshot.Empty;
+        service.Overlay(original).Should().BeSameAs(original, "nothing was set yet");
+
+        service.Apply(Axis("set", 25)).Should().BeTrue();
+        service.Apply(Axis("increase", 10, "ry")).Should().BeFalse("the device has no RY axis");
+        service.Apply(Button("on", 5));
+        service.Apply(Button("off", 6));
+        changes.Should().Be(3);
+
+        TelemetrySnapshot snapshot = service.Overlay(null)!;
+        snapshot.TryGetValue("vjoy.1.x", out TelemetryValue x).Should().BeTrue();
+        x.Number.Should().Be(25);
+        snapshot.TryGetValue("vjoy.1.button5", out TelemetryValue on).Should().BeTrue();
+        on.Boolean.Should().BeTrue();
+        snapshot.TryGetValue("vjoy.1.button6", out TelemetryValue off).Should().BeTrue();
+        off.Boolean.Should().BeFalse();
+        snapshot.TryGetValue("vjoy.1.y", out _).Should().BeFalse("never set");
+    }
+
+    [Fact]
+    public void GetFields_ListsTheAxesAndButtonsOfTheConfiguredDevices()
+    {
+        FakeDriver driver = new() { Buttons = 2 };
+        driver.Devices.Add(3);
+        VJoyService service = new(driver);
+
+        service.GetFields().Select(f => f.Path).Should().Equal(
+            "vjoy.1.x", "vjoy.1.y", "vjoy.1.button1", "vjoy.1.button2",
+            "vjoy.3.x", "vjoy.3.y", "vjoy.3.button1", "vjoy.3.button2");
+
+        driver.Devices.Clear();
+        service.GetFields().Should().BeEmpty("vJoy has no devices");
     }
 
     [Fact]

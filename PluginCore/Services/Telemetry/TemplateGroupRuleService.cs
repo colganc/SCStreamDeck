@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using SCStreamDeck.Services.VJoy;
 
 namespace SCStreamDeck.Services.Telemetry;
 
@@ -42,6 +43,7 @@ public sealed class TemplateGroupRuleService : IDisposable
     private readonly TelemetryService _telemetry;
     private readonly TelemetryTemplateService _templates;
     private readonly TelemetryFlagService _flags;
+    private readonly VJoyService _vjoy;
     private readonly LiveSettingsService _liveSettings;
     private readonly GlobalSettingsListBackup _backup;
 
@@ -54,28 +56,32 @@ public sealed class TemplateGroupRuleService : IDisposable
     private bool _disposed;
 
     public TemplateGroupRuleService(
-        TelemetryService telemetry, TelemetryTemplateService templates, TelemetryFlagService flags, LiveSettingsService liveSettings)
-        : this(telemetry, templates, flags, liveSettings, DefaultBackupPath)
+        TelemetryService telemetry, TelemetryTemplateService templates, TelemetryFlagService flags, VJoyService vjoy,
+        LiveSettingsService liveSettings)
+        : this(telemetry, templates, flags, vjoy, liveSettings, DefaultBackupPath)
     {
     }
 
     internal TemplateGroupRuleService(
-        TelemetryService telemetry, TelemetryTemplateService templates, TelemetryFlagService flags,
+        TelemetryService telemetry, TelemetryTemplateService templates, TelemetryFlagService flags, VJoyService vjoy,
         LiveSettingsService liveSettings, Func<string> backupPath)
     {
         ArgumentNullException.ThrowIfNull(telemetry);
         ArgumentNullException.ThrowIfNull(templates);
         ArgumentNullException.ThrowIfNull(flags);
+        ArgumentNullException.ThrowIfNull(vjoy);
         ArgumentNullException.ThrowIfNull(liveSettings);
         ArgumentNullException.ThrowIfNull(backupPath);
 
         _telemetry = telemetry;
         _templates = templates;
         _flags = flags;
+        _vjoy = vjoy;
         _liveSettings = liveSettings;
         _backup = new GlobalSettingsListBackup(GlobalSettingsKey, "template group rule(s)", backupPath);
 
         _flags.Changed += OnInputChanged;
+        _vjoy.Changed += OnInputChanged;
         _liveSettings.Changed += OnInputChanged;
         _templates.Changed += OnInputChanged;
     }
@@ -180,7 +186,7 @@ public sealed class TemplateGroupRuleService : IDisposable
             }
 
             TelemetrySnapshot snapshot = TelemetryCalculatedAttributes.Overlay(
-                _flags.Overlay(_telemetry.Snapshot), _liveSettings.Calculated);
+                _vjoy.Overlay(_flags.Overlay(_telemetry.Snapshot)), _liveSettings.Calculated);
 
             TelemetryValue? Get(string? path) =>
                 !string.IsNullOrWhiteSpace(path) && snapshot.TryGetValue(path, out TelemetryValue value) ? value : null;
@@ -217,6 +223,7 @@ public sealed class TemplateGroupRuleService : IDisposable
         }
 
         _flags.Changed -= OnInputChanged;
+        _vjoy.Changed -= OnInputChanged;
         _liveSettings.Changed -= OnInputChanged;
         _templates.Changed -= OnInputChanged;
     }
