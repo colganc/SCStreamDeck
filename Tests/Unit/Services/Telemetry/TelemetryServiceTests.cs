@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using FluentAssertions;
+using Grpc.Core;
 using SCStreamDeck.Services.Telemetry;
 
 namespace Tests.Unit.Services.Telemetry;
@@ -176,6 +177,39 @@ public sealed class TelemetryServiceTests
         {
             await Task.Yield();
             throw new InvalidOperationException("server unavailable");
+#pragma warning disable CS0162
+            yield break;
+#pragma warning restore CS0162
+        }
+
+    }
+
+    [Fact]
+    public async Task UnauthenticatedStream_WaitsForPassphraseChangeBeforeRetrying()
+    {
+        TelemetryPassphraseSettings passphrases = new();
+        ScriptedSource source = new((attempt, token) => attempt == 1
+            ? RejectedFrames()
+            : Frames([s_actor], true, token));
+        using TelemetryService service = new(source, passphrases)
+        {
+            MinRetryDelay = TimeSpan.FromMilliseconds(10), MaxRetryDelay = TimeSpan.FromMilliseconds(20)
+        };
+
+        using IDisposable subscription = service.Subscribe(() => { });
+        (await WaitUntilAsync(() => source.Attempts == 1 &&
+                                    service.State == TelemetryConnectionState.Disconnected)).Should().BeTrue();
+        await Task.Delay(50);
+        source.Attempts.Should().Be(1);
+
+        passphrases.TrySet("corrected passphrase", out _).Should().BeTrue();
+        (await WaitUntilAsync(() => source.Attempts >= 2 && service.Snapshot != null)).Should().BeTrue();
+        service.State.Should().Be(TelemetryConnectionState.Streaming);
+
+        static async IAsyncEnumerable<TelemetrySnapshot> RejectedFrames()
+        {
+            await Task.Yield();
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "rejected"));
 #pragma warning disable CS0162
             yield break;
 #pragma warning restore CS0162

@@ -23,7 +23,8 @@ internal static class ActionDependencies
         ServiceLocator.GetService<InitializationService>(),
         ServiceLocator.GetService<StateService>(),
         ServiceLocator.GetService<ThemeService>(),
-        ServiceLocator.GetService<IKeybindingsJsonCache>());
+        ServiceLocator.GetService<IKeybindingsJsonCache>(),
+        ServiceLocator.GetService<TelemetryPassphraseSettings>());
 
     public static TelemetryKeyDependencies ForTelemetryDisplayKey() => new(
         ServiceLocator.GetService<TelemetryService>(),
@@ -33,7 +34,8 @@ internal static class ActionDependencies
         ServiceLocator.GetService<LiveSettingsService>(),
         ServiceLocator.GetService<VJoyService>(),
         ServiceLocator.GetService<TemplateGroupRuleService>(),
-        ServiceLocator.GetService<UecSessionTracker>());
+        ServiceLocator.GetService<UecSessionTracker>(),
+        ServiceLocator.GetService<TelemetryPassphraseSettings>());
 
     public static ConfigKeyDependencies ForConfigKey() => new(
         ServiceLocator.GetService<TelemetryTemplateService>(),
@@ -64,7 +66,8 @@ internal sealed record TelemetryKeyDependencies(
     LiveSettingsService LiveSettings,
     VJoyService VJoy,
     TemplateGroupRuleService GroupRules,
-    UecSessionTracker Uec);
+    UecSessionTracker Uec,
+    TelemetryPassphraseSettings Passphrases);
 
 internal sealed record SCActionBaseDependencies(
     InitializationService InitializationService,
@@ -77,21 +80,25 @@ internal sealed class ControlPanelKeyDependencies
         InitializationService initializationService,
         StateService stateService,
         ThemeService themeService,
-        IKeybindingsJsonCache keybindingsJsonCache)
+        IKeybindingsJsonCache keybindingsJsonCache,
+        TelemetryPassphraseSettings passphrases)
     {
         ArgumentNullException.ThrowIfNull(initializationService);
         ArgumentNullException.ThrowIfNull(stateService);
         ArgumentNullException.ThrowIfNull(themeService);
         ArgumentNullException.ThrowIfNull(keybindingsJsonCache);
+        ArgumentNullException.ThrowIfNull(passphrases);
 
         InitializationService = initializationService;
         StateService = stateService;
         ThemeService = themeService;
         KeybindingsJsonCache = keybindingsJsonCache;
+        Passphrases = passphrases;
     }
 
     public InitializationService InitializationService { get; }
     public StateService StateService { get; }
     public ThemeService ThemeService { get; }
     public IKeybindingsJsonCache KeybindingsJsonCache { get; }
+    public TelemetryPassphraseSettings Passphrases { get; }
 }

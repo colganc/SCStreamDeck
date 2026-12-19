@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.4.0 - Patch Release
+
+### Features / Improvements
+
+- **Telemetry passphrase support**: configure the passphrase in **Control Panel > Telemetry Connection** for game builds that require it. The plugin sends it using the telemetry API's Bearer authorization header and pauses retries after an authentication rejection until the passphrase changes.
+
+---
+
 ## v1.14.3.0 - Patch Release
 
 ### Features / Improvements

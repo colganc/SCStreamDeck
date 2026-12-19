@@ -8,6 +8,7 @@ using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
 using SCStreamDeck.Services.Core;
+using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
 
 namespace SCStreamDeck.ActionKeys;
@@ -26,6 +27,10 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
     private const string PiEventForceRedetection = "forceRedetection";
     private const string PiEventFactoryReset = "factoryReset";
     private const string PiEventSetDataP4KOverride = "setDataP4KOverride";
+    private const string PiEventSetTelemetryPassphrase = "setTelemetryPassphrase";
+    private readonly object _globalSettingsGate = new();
+    private JObject _globalSettings = new();
+    private bool _globalSettingsLoaded;
 
     [ExcludeFromCodeCoverage]
     public ControlPanelKey(SDConnection connection, InitialPayload payload) : base(connection, payload)
@@ -35,6 +40,7 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
         StateService = deps.StateService;
         ThemeService = deps.ThemeService;
         KeybindingsJsonCache = deps.KeybindingsJsonCache;
+        Passphrases = deps.Passphrases;
 
         Connection.OnPropertyInspectorDidAppear += OnPropertyInspectorDidAppear;
         Connection.OnSendToPlugin += OnSendToPlugin;
@@ -46,6 +52,7 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
     private StateService StateService { get; }
     private ThemeService ThemeService { get; }
     private IKeybindingsJsonCache KeybindingsJsonCache { get; }
+    private TelemetryPassphraseSettings Passphrases { get; }
 
     public override void KeyPressed(KeyPayload payload)
     {
@@ -57,6 +64,16 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
 
     public override void ReceivedGlobalSettings(ReceivedGlobalSettingsPayload payload)
     {
+        ArgumentNullException.ThrowIfNull(payload);
+
+        lock (_globalSettingsGate)
+        {
+            _globalSettings = payload.Settings == null ? new JObject() : (JObject)payload.Settings.DeepClone();
+            _globalSettingsLoaded = true;
+        }
+
+        Passphrases.ApplyGlobalSettings(payload.Settings);
+        SendPropertyInspectorUpdate();
     }
 
     public override void ReceivedSettings(ReceivedSettingsPayload payload)
@@ -115,6 +132,7 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
             switch (piEvent)
             {
                 case PiEventConnected:
+                    _ = Connection.GetGlobalSettingsAsync();
                     SendPropertyInspectorUpdate();
                     return;
                 case PiEventSetTheme:
@@ -131,6 +149,9 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
                     return;
                 case PiEventSetDataP4KOverride:
                     HandleSetDataP4KOverride(e.Event.Payload);
+                    return;
+                case PiEventSetTelemetryPassphrase:
+                    HandleSetTelemetryPassphrase(e.Event.Payload);
                     return;
                 default:
                     return;
@@ -217,6 +238,57 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
             }
         });
 
+    private void HandleSetTelemetryPassphrase(JObject payload)
+    {
+        if (!TelemetryPassphraseSettings.TryNormalize(
+                payload.Value<string>("passphrase"), out string? passphrase, out string? error))
+        {
+            SendToPropertyInspector(new JObject { ["telemetryPassphraseError"] = error });
+            return;
+        }
+
+        JObject settings;
+        lock (_globalSettingsGate)
+        {
+            if (!_globalSettingsLoaded)
+            {
+                SendToPropertyInspector(new JObject
+                {
+                    ["telemetryPassphraseError"] = "Plugin settings are still loading. Please try again."
+                });
+                return;
+            }
+
+            settings = (JObject)_globalSettings.DeepClone();
+        }
+
+        settings[TelemetryPassphraseSettings.GlobalSettingsKey] = passphrase ?? string.Empty;
+        RunBackground(async () =>
+        {
+            try
+            {
+                await Connection.SetGlobalSettingsAsync(settings).ConfigureAwait(false);
+                lock (_globalSettingsGate)
+                {
+                    _globalSettings = (JObject)settings.DeepClone();
+                }
+
+                if (!Passphrases.TrySet(passphrase, out string? setError))
+                {
+                    throw new InvalidOperationException(setError);
+                }
+            }
+            catch
+            {
+                SendToPropertyInspector(new JObject
+                {
+                    ["telemetryPassphraseError"] = "Could not save the telemetry passphrase."
+                });
+                throw;
+            }
+        });
+    }
+
     private void SendPropertyInspectorUpdate() => _ = SendPropertyInspectorUpdateAsync();
 
     private async Task SendPropertyInspectorUpdateAsync()
@@ -248,7 +320,8 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
                 ["themes"] = themePayload,
                 ["selectedTheme"] = selectedTheme,
                 ["controlPanelLoaded"] = true,
-                ["controlPanel"] = controlPanel
+                ["controlPanel"] = controlPanel,
+                ["telemetryPassphraseConfigured"] = Passphrases.IsConfigured
             }).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -274,6 +347,19 @@ public sealed class ControlPanelKey : KeyAndEncoderBase
         {
             Log.Err($"[{nameof(ControlPanelKey)}] Failed to build control panel payload: {ex.Message}", ex);
             return ControlPanelPayloadBuilder.BuildFailurePayload();
+        }
+
+    }
+
+    private void SendToPropertyInspector(JObject payload)
+    {
+        try
+        {
+            _ = Connection.SendToPropertyInspectorAsync(payload);
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ControlPanelKey)}] Failed to update the property inspector: {ex.Message}", ex);
         }
     }
 }

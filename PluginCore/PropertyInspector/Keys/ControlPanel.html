@@ -86,6 +86,26 @@
     </div>
 
     <div class="pi-section">
+      <div class="pi-section__header">Telemetry Connection</div>
+
+      <div class="pi-content-box">
+        Paste the passphrase shown in Star Citizen under Options &gt; Comms, FOIP, VR &amp; Head Tracking.
+        It is stored in this plugin's global settings and is never shown back here.
+        <span id="telemetryPassphraseStatus"></span>
+      </div>
+
+      <div class="pi-picker-row">
+        <label class="pi-picker-label" for="telemetryPassphrase">Passphrase</label>
+        <input autocomplete="new-password" id="telemetryPassphrase" maxlength="128" type="password">
+      </div>
+      <div class="pi-button-row">
+        <button class="pi-button" id="saveTelemetryPassphraseBtn" type="button">Save Passphrase</button>
+        <button class="pi-button" id="clearTelemetryPassphraseBtn" type="button">Clear</button>
+      </div>
+      <div class="pi-inline-error" id="telemetryPassphraseError" style="display: none;"></div>
+    </div>
+
+    <div class="pi-section">
       <div class="pi-button-row">
         <button class="pi-button" id="forceRedetectBtn" type="button">Force Redetection</button>
         <button class="pi-button pi-button--danger" id="factoryResetBtn" type="button">Factory Reset</button>

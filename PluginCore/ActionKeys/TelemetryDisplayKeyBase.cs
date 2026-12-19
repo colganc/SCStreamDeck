@@ -36,6 +36,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private readonly VJoyService _vjoy;
     private readonly TemplateGroupRuleService _groupRules;
     private readonly UecSessionTracker _uec;
+    private readonly TelemetryPassphraseSettings _passphrases;
     private readonly IDisposable _subscription;
 
     private TelemetryDisplaySettings _display;
@@ -66,6 +67,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _vjoy = deps.VJoy;
         _groupRules = deps.GroupRules;
         _uec = deps.Uec;
+        _passphrases = deps.Passphrases;
         _display = ParseSettings(payload.Settings);
         _flashTimer = new Timer(_ => Refresh(false), null, Timeout.Infinite, Timeout.Infinite);
 
@@ -386,6 +388,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     {
         ArgumentNullException.ThrowIfNull(payload);
 
+        _passphrases.ApplyGlobalSettings(payload.Settings);
         JObject? restored = TelemetryGlobalSettings.Apply(_templates, _flags, payload.Settings, _groupRules);
         if (restored != null)
         {

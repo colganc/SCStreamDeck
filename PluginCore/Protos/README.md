@@ -13,12 +13,16 @@ replace the file with the newer reference copy from the `sharing` repository.
 
 ## Enabling telemetry in the game
 
-The server listens on `127.0.0.1:2942` (plaintext, no authentication) and is **off by default**.
+The server listens on `127.0.0.1:2942` and is **off by default**. Recent game builds require the
+telemetry passphrase on each gRPC call as `authorization: Bearer <passphrase>`. The plugin can also
+connect to older builds that do not require a passphrase.
 
 - **4.10.3 LIVE** (display only): close the game and RSI Launcher, run `setx GRPC_CLIENT_SERVER_ENABLED true`, start the launcher, then the game.
 - **5.0 PTU**: add `server.game.telemetry.enabled=1` to `user.cfg` in the channel folder.
 
-The stream starts once the character has spawned.
+When the game asks for a telemetry passphrase, copy it from **Options > Comms, FOIP, VR & Head Tracking**
+and save it in the plugin's **Control Panel > Telemetry Connection** section. The stream starts once
+the character has spawned.
 
 ## Testing without the game
 

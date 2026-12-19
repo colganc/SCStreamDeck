@@ -14,13 +14,15 @@ public interface ITelemetryStreamSource
 }
 
 /// <summary>
-///     Reads <c>TelemetryStream</c> from the game's local, unauthenticated gRPC server. Frames are received as raw
-///     bytes and decoded with the schema currently in use, so no generated client is involved.
+///     Reads <c>TelemetryStream</c> from the game's local gRPC server. When configured, the passphrase is sent as
+///     <c>authorization: Bearer &lt;passphrase&gt;</c>. Frames are received as raw bytes and decoded with the schema
+///     currently in use, so no generated client is involved.
 /// </summary>
 public sealed class GrpcTelemetryStreamSource(
     ITelemetrySchemaProvider schemas,
     string address = GrpcTelemetryStreamSource.DefaultAddress,
-    TelemetryDebugRecorder? debugRecorder = null) : ITelemetryStreamSource
+    TelemetryDebugRecorder? debugRecorder = null,
+    TelemetryPassphraseSettings? passphraseSettings = null) : ITelemetryStreamSource
 {
     public const string DefaultAddress = "http://127.0.0.1:2942";
 
@@ -36,7 +38,11 @@ public sealed class GrpcTelemetryStreamSource(
     {
         using GrpcChannel channel = GrpcChannel.ForAddress(address);
         using AsyncServerStreamingCall<byte[]> call = channel.CreateCallInvoker().AsyncServerStreamingCall(
-            s_telemetryStream, null, new CallOptions(cancellationToken: cancellationToken), []);
+            s_telemetryStream, null,
+            new CallOptions(
+                headers: CreateHeaders(passphraseSettings?.Passphrase),
+                cancellationToken: cancellationToken),
+            []);
 
         await foreach (byte[] bytes in call.ResponseStream.ReadAllAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -56,5 +62,16 @@ public sealed class GrpcTelemetryStreamSource(
 
             yield return frame;
         }
+    }
+
+    internal static Metadata CreateHeaders(string? passphrase)
+    {
+        Metadata headers = [];
+        if (!string.IsNullOrEmpty(passphrase))
+        {
+            headers.Add("authorization", $"Bearer {passphrase}");
+        }
+
+        return headers;
     }
 }

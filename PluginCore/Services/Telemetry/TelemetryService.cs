@@ -1,3 +1,4 @@
+using Grpc.Core;
 using SCStreamDeck.Logging;
 
 namespace SCStreamDeck.Services.Telemetry;
@@ -13,7 +14,7 @@ public enum TelemetryConnectionState
 ///     Keeps one telemetry stream open while at least one key is subscribed and exposes the latest merged frame.
 ///     Connects lazily and reconnects with backoff, because the game server is off until the game runs.
 /// </summary>
-public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposable
+public sealed class TelemetryService : IDisposable
 {
     private static readonly TimeSpan s_defaultMinRetry = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan s_defaultMaxRetry = TimeSpan.FromSeconds(5);
@@ -21,7 +22,8 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
     private readonly object _gate = new();
     private readonly object _stateGate = new();
     private readonly Dictionary<string, DateTime> _partStamps = new(StringComparer.Ordinal);
-    private readonly ITelemetryStreamSource _source = source ?? throw new ArgumentNullException(nameof(source));
+    private readonly ITelemetryStreamSource _source;
+    private readonly TelemetryPassphraseSettings? _passphraseSettings;
 
     private CancellationTokenSource? _loopCts;
     private Task? _loopTask;
@@ -29,6 +31,18 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
     private int _subscriptionChanges;
     private volatile TelemetrySnapshot? _snapshot;
     private volatile TelemetryConnectionState _state;
+
+    public TelemetryService(
+        ITelemetryStreamSource source,
+        TelemetryPassphraseSettings? passphraseSettings = null)
+    {
+        _source = source ?? throw new ArgumentNullException(nameof(source));
+        _passphraseSettings = passphraseSettings;
+        if (_passphraseSettings != null)
+        {
+            _passphraseSettings.Changed += OnPassphraseChanged;
+        }
+    }
 
     public TimeSpan MinRetryDelay { get; init; } = s_defaultMinRetry;
     public TimeSpan MaxRetryDelay { get; init; } = s_defaultMaxRetry;
@@ -53,6 +67,11 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
 
     public void Dispose()
     {
+        if (_passphraseSettings != null)
+        {
+            _passphraseSettings.Changed -= OnPassphraseChanged;
+        }
+
         CancellationTokenSource? cts;
         lock (_gate)
         {
@@ -170,6 +189,7 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
         while (!token.IsCancellationRequested)
         {
             SetState(TelemetryConnectionState.Connecting);
+            bool waitForPassphraseChange = false;
             try
             {
                 await foreach (TelemetrySnapshot frame in _source.StreamAsync(token).ConfigureAwait(false))
@@ -184,6 +204,11 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
             {
                 break;
             }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.Unauthenticated)
+            {
+                Log.Warn($"[{nameof(TelemetryService)}] The game rejected the telemetry passphrase.");
+                waitForPassphraseChange = true;
+            }
             catch (Exception ex)
             {
                 Log.Debug($"[{nameof(TelemetryService)}] Stream unavailable: {ex.GetType().Name}: {ex.Message}");
@@ -194,7 +219,8 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
 
             try
             {
-                await Task.Delay(delay, token).ConfigureAwait(false);
+                await Task.Delay(waitForPassphraseChange ? Timeout.InfiniteTimeSpan : delay, token)
+                    .ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -213,6 +239,34 @@ public sealed class TelemetryService(ITelemetryStreamSource source) : IDisposabl
                 _state = TelemetryConnectionState.Disconnected;
             }
         }
+    }
+
+    private void OnPassphraseChanged()
+    {
+        CancellationTokenSource previous;
+        CancellationTokenSource next;
+        lock (_gate)
+        {
+            if (_subscribers == 0 || _loopCts == null)
+            {
+                return;
+            }
+
+            previous = _loopCts;
+            next = new CancellationTokenSource();
+            _loopCts = next;
+            _loopTask = Task.Run(() => RunAsync(next.Token));
+            lock (_stateGate)
+            {
+                _snapshot = null;
+                _partStamps.Clear();
+            }
+
+            _state = TelemetryConnectionState.Connecting;
+        }
+
+        previous.Cancel();
+        RaiseUpdated();
     }
 
     /// <summary>

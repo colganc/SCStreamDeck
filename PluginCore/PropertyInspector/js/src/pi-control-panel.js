@@ -160,6 +160,25 @@
 
     const factoryResetBtn = document.getElementById('factoryResetBtn');
     const redetectBtn = document.getElementById('forceRedetectBtn');
+    const passphraseInput = document.getElementById('telemetryPassphrase');
+    const passphraseStatus = document.getElementById('telemetryPassphraseStatus');
+    const passphraseError = document.getElementById('telemetryPassphraseError');
+
+    function setPassphraseError(text) {
+      const message = String(text || '').trim();
+      passphraseError.textContent = message;
+      passphraseError.style.display = message ? 'block' : 'none';
+    }
+
+    document.getElementById('saveTelemetryPassphraseBtn')?.addEventListener('click', () => {
+      setPassphraseError('');
+      send?.('setTelemetryPassphrase', {passphrase: passphraseInput.value});
+    });
+
+    document.getElementById('clearTelemetryPassphraseBtn')?.addEventListener('click', () => {
+      setPassphraseError('');
+      send?.('setTelemetryPassphrase', {passphrase: ''});
+    });
 
     factoryResetBtn?.addEventListener('click', () => {
       const ok = globalThis.confirm?.(
@@ -201,6 +220,18 @@
 
       updateInstallWarning(cp);
       applyOverridePickerValues(cp, pickers);
+      passphraseStatus.textContent = payload.telemetryPassphraseConfigured
+        ? ' Passphrase configured.'
+        : ' No passphrase configured.';
+      if (Object.prototype.hasOwnProperty.call(payload, 'telemetryPassphraseError')) {
+        setPassphraseError(payload.telemetryPassphraseError);
+      } else if (Object.prototype.hasOwnProperty.call(payload, 'telemetryPassphraseConfigured')) {
+        setPassphraseError('');
+      }
+      if (Object.prototype.hasOwnProperty.call(payload, 'telemetryPassphraseConfigured') &&
+          !passphraseError.textContent) {
+        passphraseInput.value = '';
+      }
     });
 
     // Ask plugin for Control Panel status (themes + channel state).
