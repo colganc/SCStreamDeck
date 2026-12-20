@@ -15,6 +15,12 @@ Notes:
 
 ---
 
+## v1.14.10.0 - Patch Release
+
+### Bug Fixes
+
+- **Settings Dial feedback**: render template lines in separate touch-strip rows so setting values and turn effects remain visible; show **Settings** on the dial key face.
+
 ## v1.14.9.0 - Patch Release
 
 ### Bug Fixes

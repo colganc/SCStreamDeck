@@ -3,34 +3,100 @@
   "id": "com.jarex985.scstreamdeck.settingdial",
   "items": [
     {
-      "key": "left",
+      "key": "left1",
       "type": "text",
-      "rect": [0, 0, 61, 100],
+      "rect": [0, 0, 61, 33],
       "background": "#20252c",
       "font": {
-        "size": 15,
+        "size": 13,
         "weight": 600
       },
       "alignment": "center"
     },
     {
-      "key": "center",
+      "key": "left2",
       "type": "text",
-      "rect": [63, 0, 74, 100],
+      "rect": [0, 33, 61, 34],
+      "background": "#20252c",
+      "font": {
+        "size": 13,
+        "weight": 600
+      },
+      "alignment": "center"
+    },
+    {
+      "key": "left3",
+      "type": "text",
+      "rect": [0, 67, 61, 33],
+      "background": "#20252c",
+      "font": {
+        "size": 13,
+        "weight": 600
+      },
+      "alignment": "center"
+    },
+    {
+      "key": "center1",
+      "type": "text",
+      "rect": [63, 0, 74, 33],
       "background": "#303741",
       "font": {
-        "size": 16,
+        "size": 14,
         "weight": 600
       },
       "alignment": "center"
     },
     {
-      "key": "right",
+      "key": "center2",
       "type": "text",
-      "rect": [139, 0, 61, 100],
+      "rect": [63, 33, 74, 34],
+      "background": "#303741",
+      "font": {
+        "size": 14,
+        "weight": 600
+      },
+      "alignment": "center"
+    },
+    {
+      "key": "center3",
+      "type": "text",
+      "rect": [63, 67, 74, 33],
+      "background": "#303741",
+      "font": {
+        "size": 14,
+        "weight": 600
+      },
+      "alignment": "center"
+    },
+    {
+      "key": "right1",
+      "type": "text",
+      "rect": [139, 0, 61, 33],
       "background": "#20252c",
       "font": {
-        "size": 15,
+        "size": 13,
+        "weight": 600
+      },
+      "alignment": "center"
+    },
+    {
+      "key": "right2",
+      "type": "text",
+      "rect": [139, 33, 61, 34],
+      "background": "#20252c",
+      "font": {
+        "size": 13,
+        "weight": 600
+      },
+      "alignment": "center"
+    },
+    {
+      "key": "right3",
+      "type": "text",
+      "rect": [139, 67, 61, 33],
+      "background": "#20252c",
+      "font": {
+        "size": 13,
         "weight": 600
       },
       "alignment": "center"

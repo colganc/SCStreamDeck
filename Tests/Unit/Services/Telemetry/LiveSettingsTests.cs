@@ -374,6 +374,37 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
+    public void DialFeedback_SplitsTemplateLinesAcrossTouchLayoutRows()
+    {
+        LiveSettingDialFeedback feedback = new("LEFT\n-1 s", "RADAR\n10 s", "RIGHT\n+1 s");
+
+        feedback.ToLayoutFeedback().Should().BeEquivalentTo(new Dictionary<string, string>
+        {
+            ["left1"] = "LEFT",
+            ["left2"] = "",
+            ["left3"] = "-1 s",
+            ["center1"] = "RADAR",
+            ["center2"] = "",
+            ["center3"] = "10 s",
+            ["right1"] = "RIGHT",
+            ["right2"] = "",
+            ["right3"] = "+1 s"
+        });
+    }
+
+    [Fact]
+    public void DialFeedback_CentersSingleLineAndCombinesLinesBeyondThree()
+    {
+        LiveSettingDialFeedback feedback = new("Decrease", "Current value", "One\nTwo\nThree\nFour");
+
+        Dictionary<string, string> values = feedback.ToLayoutFeedback();
+        values["left1"].Should().BeEmpty();
+        values["left2"].Should().Be("Decrease");
+        values["left3"].Should().BeEmpty();
+        values["right3"].Should().Be("Three Four");
+    }
+
+    [Fact]
     public void Evaluator_DecreaseAndIncreaseChangeTheSelectedSettingAndOnlyShowTheChange()
     {
         LiveSettingsService service = NewService();

@@ -56,6 +56,8 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
     protected ITelemetryKeyEvaluator KeyEvaluator => _evaluator;
 
+    protected virtual string? KeyFaceTextOverride => null;
+
     [ExcludeFromCodeCoverage]
     protected TelemetryDisplayKeyBase(SDConnection connection, InitialPayload payload, ITelemetryKeyEvaluator evaluator)
         : base(connection, payload)
@@ -446,7 +448,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         TelemetryRuleAppearance appearance = _templates.Resolve(match.Rule);
 
         return (match, new TelemetryRenderModel(
-            evaluation.Text, appearance.ImagePath, appearance.TextColor, appearance.BackgroundColor,
+            KeyFaceTextOverride ?? evaluation.Text, appearance.ImagePath, appearance.TextColor, appearance.BackgroundColor,
             LineColors: evaluation.LineColors), evaluation.Disabled, evaluation.PressRule);
     }
 

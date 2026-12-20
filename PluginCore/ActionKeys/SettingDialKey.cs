@@ -26,6 +26,8 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
 
     private LiveSettingEvaluator DialEvaluator => (LiveSettingEvaluator)KeyEvaluator;
 
+    protected override string? KeyFaceTextOverride => "Settings";
+
     public override void DialRotate(DialRotatePayload payload)
     {
         try
@@ -53,12 +55,7 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
         try
         {
             LiveSettingDialFeedback feedback = DialEvaluator.DialFeedback;
-            await Connection.SetFeedbackAsync(new Dictionary<string, string>
-            {
-                ["left"] = feedback.Left,
-                ["center"] = feedback.Center,
-                ["right"] = feedback.Right
-            }).ConfigureAwait(false);
+            await Connection.SetFeedbackAsync(feedback.ToLayoutFeedback()).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
