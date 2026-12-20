@@ -377,6 +377,38 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
+    public void DialFeedback_FontSamplesIncludeEverySettingAndItsValueLimits()
+    {
+        LiveSettingEvaluator evaluator = new(
+            NewService(), LiveSettingAction.Select, includeDialFontSamples: true);
+        TelemetryDisplaySettings display = new()
+        {
+            DialCenterTemplate = "{name}\\n{value}"
+        };
+
+        Evaluate(evaluator, display);
+
+        LiveSettingDialFontSample[] samples = evaluator.DialFeedback.FontSizeSamples!.ToArray();
+        samples.Should().Contain(sample => sample.Center == "O-SPD\n1000 m/s");
+        samples.Should().Contain(sample => sample.Center == "H-FUEL\n0%");
+    }
+
+    [Fact]
+    public void SettingDialPanelFormatTemplateIds_AreSerializedIndependently()
+    {
+        JObject json = JObject.FromObject(new TelemetryDisplaySettings
+        {
+            DialLeftFormatTemplateId = "left-style",
+            DialCenterFormatTemplateId = "center-style",
+            DialRightFormatTemplateId = "right-style"
+        });
+
+        json["dialLeftFormatTemplateId"]!.Value<string>().Should().Be("left-style");
+        json["dialCenterFormatTemplateId"]!.Value<string>().Should().Be("center-style");
+        json["dialRightFormatTemplateId"]!.Value<string>().Should().Be("right-style");
+    }
+
+    [Fact]
     public void SettingDialFeedback_RendersExactlyThreeStyledPanelImages()
     {
         JObject payload = SettingDialKey.BuildFeedbackPayload(
@@ -395,6 +427,43 @@ public sealed class LiveSettingsTests : IDisposable
             bitmap.Width.Should().Be(width);
             bitmap.Height.Should().Be(100);
             bitmap.GetPixel(0, 0).ToArgb().Should().Be(ColorTranslator.FromHtml("#abcdef").ToArgb());
+        }
+    }
+
+    [Fact]
+    public void SettingDialFeedback_AppliesEachPanelFormatStyleIndependently()
+    {
+        JObject payload = SettingDialKey.BuildFeedbackPayload(
+            new LiveSettingDialFeedback("LEFT", "CENTER", "RIGHT"),
+            new SettingDialPanelStyle("#ff0000", "#101010"),
+            new SettingDialPanelStyle("#00ff00", "#202020"),
+            new SettingDialPanelStyle("#0000ff", "#303030"));
+        (string Key, string Text, string Background)[] panels =
+        [
+            ("left", "#ff0000", "#101010"),
+            ("center", "#00ff00", "#202020"),
+            ("right", "#0000ff", "#303030")
+        ];
+
+        foreach ((string key, string textColor, string backgroundColor) in panels)
+        {
+            string imageData = payload[key]!.Value<string>()!;
+            string base64 = imageData[(imageData.IndexOf(',') + 1)..];
+            using MemoryStream stream = new(Convert.FromBase64String(base64));
+            using Bitmap bitmap = new(stream);
+            Color expectedText = ColorTranslator.FromHtml(textColor);
+
+            bitmap.GetPixel(0, 0).ToArgb().Should().Be(ColorTranslator.FromHtml(backgroundColor).ToArgb());
+            bool containsText = false;
+            for (int y = 0; y < bitmap.Height && !containsText; y++)
+            {
+                for (int x = 0; x < bitmap.Width && !containsText; x++)
+                {
+                    containsText = bitmap.GetPixel(x, y).ToArgb() == expectedText.ToArgb();
+                }
+            }
+
+            containsText.Should().BeTrue();
         }
     }
 

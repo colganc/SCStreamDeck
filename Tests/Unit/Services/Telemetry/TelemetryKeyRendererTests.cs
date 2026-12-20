@@ -57,6 +57,21 @@ public sealed class TelemetryKeyRendererTests
     }
 
     [Fact]
+    public void GetCommonTextPanelFontSize_UsesSmallestFitAcrossPanelWidths()
+    {
+        float narrowFontSize = TelemetryKeyRenderer.GetCommonTextPanelFontSize([("MMMM", 61, 100)]);
+        float wideFontSize = TelemetryKeyRenderer.GetCommonTextPanelFontSize([("MMMM", 74, 100)]);
+        float commonFontSize = TelemetryKeyRenderer.GetCommonTextPanelFontSize(
+            [("MMMM", 61, 100), ("MMMM", 74, 100)]);
+
+        commonFontSize.Should().Be(narrowFontSize).And.BeLessThan(wideFontSize);
+
+        using Bitmap narrow = TelemetryKeyRenderer.RenderTextPanel("MMMM", 61, 100, "#FFFFFF", "#000000", commonFontSize);
+        using Bitmap wide = TelemetryKeyRenderer.RenderTextPanel("MMMM", 74, 100, "#FFFFFF", "#000000", commonFontSize);
+        VerticalInkBounds(narrow).Should().Be(VerticalInkBounds(wide));
+    }
+
+    [Fact]
     public void Render_UsesImageAndIgnoresMissingFiles()
     {
         string path = Path.Combine(Path.GetTempPath(), $"telemetry-test-{Guid.NewGuid():N}.png");
@@ -164,6 +179,26 @@ public sealed class TelemetryKeyRendererTests
         }
 
         return pixels;
+    }
+
+    private static (int Top, int Bottom) VerticalInkBounds(Bitmap bitmap)
+    {
+        int top = bitmap.Height;
+        int bottom = -1;
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color pixel = bitmap.GetPixel(x, y);
+                if (pixel.R > 200 && pixel.G > 200 && pixel.B > 200)
+                {
+                    top = Math.Min(top, y);
+                    bottom = Math.Max(bottom, y);
+                }
+            }
+        }
+
+        return (top, bottom);
     }
 
     [Theory]

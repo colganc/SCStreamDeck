@@ -56,7 +56,12 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
     protected ITelemetryKeyEvaluator KeyEvaluator => _evaluator;
 
+    protected TelemetryDisplaySettings DisplaySettings => _display;
+
     protected virtual string? KeyFaceTextOverride => null;
+
+    protected TelemetryRuleAppearance ResolveFormatTemplateAppearance(string? templateId) =>
+        _templates.Resolve(new TelemetryRule { TemplateId = templateId });
 
     [ExcludeFromCodeCoverage]
     protected TelemetryDisplayKeyBase(SDConnection connection, InitialPayload payload, ITelemetryKeyEvaluator evaluator)

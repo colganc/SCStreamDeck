@@ -13,7 +13,10 @@ public enum LiveSettingAction
     Increase
 }
 
-public sealed record LiveSettingDialFeedback(string Left, string Center, string Right);
+public sealed record LiveSettingDialFontSample(string Left, string Center, string Right);
+
+public sealed record LiveSettingDialFeedback(
+    string Left, string Center, string Right, IReadOnlyList<LiveSettingDialFontSample>? FontSizeSamples = null);
 
 /// <summary>
 ///     Setting keys: the Selector key shows the setting that is currently selected and its value, and pressing it
@@ -31,13 +34,15 @@ public sealed record LiveSettingDialFeedback(string Left, string Center, string 
 /// </summary>
 public sealed class LiveSettingEvaluator(
     LiveSettingsService settings, LiveSettingAction action, DecelerationProfileService? profiles = null,
-    TelemetryTemplateService? templates = null, UecSessionTracker? uec = null)
+    TelemetryTemplateService? templates = null, UecSessionTracker? uec = null, bool includeDialFontSamples = false)
     : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
 {
     private volatile string _set = string.Empty;
     private LiveSettingDialFeedback _dialFeedback = new(string.Empty, string.Empty, string.Empty);
 
     private LiveSettingsService Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
+
+    private bool IncludeDialFontSamples { get; } = includeDialFontSamples;
 
     public LiveSettingDialFeedback DialFeedback => Volatile.Read(ref _dialFeedback);
 
@@ -120,11 +125,11 @@ public sealed class LiveSettingEvaluator(
         LiveSettingDefinition selected = Settings.SelectedFor(set);
         double value = Settings.Get(selected.Id);
 
-        TelemetryValue? Resolve(string path)
+        TelemetryValue? Resolve(string path, double selectedValue)
         {
             if (path == LiveSettingsService.SelectedPath)
             {
-                return Number(value);
+                return Number(selectedValue);
             }
 
             return path.StartsWith(LiveSettingsService.PathPrefix, StringComparison.Ordinal) &&
@@ -133,15 +138,20 @@ public sealed class LiveSettingEvaluator(
                 : snapshot != null && snapshot.TryGetValue(path, out TelemetryValue read) ? read : null;
         }
 
-        TelemetryRuleMatch match = TelemetryRuleEvaluator.EvaluateWithPrimary(display, Number(value), Resolve);
+        TelemetryValue? ResolveSelected(string path) => Resolve(path, value);
 
-        string valueText = selected.Id switch
-        {
-            LiveSettingsService.DecelId => RunsText(snapshot),
-            LiveSettingsService.TemplateGroupId => templates?.ActiveGroupName ?? TelemetryTemplateService.DefaultGroupName,
-            LiveSettingsService.UecId => UecChangeText(snapshot),
-            _ => selected.Format(value)
-        };
+        TelemetryRuleMatch match = TelemetryRuleEvaluator.EvaluateWithPrimary(display, Number(value), ResolveSelected);
+
+        string ValueText(LiveSettingDefinition definition, double settingValue) =>
+            definition.Id switch
+            {
+                LiveSettingsService.DecelId => RunsText(snapshot),
+                LiveSettingsService.TemplateGroupId => templates?.ActiveGroupName ?? TelemetryTemplateService.DefaultGroupName,
+                LiveSettingsService.UecId => UecChangeText(snapshot),
+                _ => definition.Format(settingValue)
+            };
+
+        string valueText = ValueText(selected, value);
         string stepText = LiveSettingDefinition.FormatAmount(selected.Step, selected.Unit);
         string label = string.IsNullOrWhiteSpace(display.Label) ? selected.Name : display.Label;
         string template = string.IsNullOrEmpty(match.Rule.Text) ? DefaultTemplate(action) : match.Rule.Text;
@@ -154,18 +164,54 @@ public sealed class LiveSettingEvaluator(
         };
         string text = TelemetryTextFormatter.Apply(
             template, label, valueText,
-            path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate), tokens);
+            path => TelemetryTextFormatter.FormatValue(ResolveSelected(path), display.Decimals, display.Abbreviate), tokens);
 
-        string FormatDialTemplate(string? dialTemplate, string defaultTemplate) =>
-            TelemetryTextFormatter.Apply(
-                string.IsNullOrEmpty(dialTemplate) ? defaultTemplate : dialTemplate,
-                label, valueText,
-                path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate), tokens);
+        LiveSettingDialFeedback FormatDialFeedback(LiveSettingDefinition definition, double settingValue)
+        {
+            string settingLabel = string.IsNullOrWhiteSpace(display.Label) ? definition.Name : display.Label;
+            string settingValueText = ValueText(definition, settingValue);
+            Dictionary<string, string> settingTokens = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["name"] = definition.Name,
+                ["step"] = LiveSettingDefinition.FormatAmount(definition.Step, definition.Unit),
+                ["unit"] = definition.Unit,
+                ["change"] = action == LiveSettingAction.Select ? string.Empty : definition.Change(action == LiveSettingAction.Increase),
+                ["decrease"] = definition.Change(false),
+                ["increase"] = definition.Change(true)
+            };
 
-        Volatile.Write(ref _dialFeedback, new LiveSettingDialFeedback(
-            FormatDialTemplate(display.DialLeftTemplate, TelemetryDisplaySettings.DefaultDialLeftTemplate),
-            FormatDialTemplate(display.DialCenterTemplate, TelemetryDisplaySettings.DefaultDialCenterTemplate),
-            FormatDialTemplate(display.DialRightTemplate, TelemetryDisplaySettings.DefaultDialRightTemplate)));
+            string Format(string? dialTemplate, string defaultTemplate) =>
+                TelemetryTextFormatter.Apply(
+                    string.IsNullOrEmpty(dialTemplate) ? defaultTemplate : dialTemplate,
+                    settingLabel, settingValueText,
+                    path => TelemetryTextFormatter.FormatValue(Resolve(path, settingValue), display.Decimals,
+                        display.Abbreviate),
+                    settingTokens);
+
+            return new LiveSettingDialFeedback(
+                Format(display.DialLeftTemplate, TelemetryDisplaySettings.DefaultDialLeftTemplate),
+                Format(display.DialCenterTemplate, TelemetryDisplaySettings.DefaultDialCenterTemplate),
+                Format(display.DialRightTemplate, TelemetryDisplaySettings.DefaultDialRightTemplate));
+        }
+
+        LiveSettingDialFeedback dialFeedback = FormatDialFeedback(selected, value);
+        if (IncludeDialFontSamples)
+        {
+            List<LiveSettingDialFontSample> samples = [];
+            foreach (LiveSettingDefinition definition in LiveSettingsService.Definitions)
+            {
+                double current = Settings.Get(definition.Id);
+                foreach (double candidateValue in new[] { definition.Min, definition.Max, current }.Distinct())
+                {
+                    LiveSettingDialFeedback candidate = FormatDialFeedback(definition, candidateValue);
+                    samples.Add(new LiveSettingDialFontSample(candidate.Left, candidate.Center, candidate.Right));
+                }
+            }
+
+            dialFeedback = dialFeedback with { FontSizeSamples = samples };
+        }
+
+        Volatile.Write(ref _dialFeedback, dialFeedback);
 
         return new TelemetryEvaluation(match, text);
     }

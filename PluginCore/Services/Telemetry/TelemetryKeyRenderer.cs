@@ -74,11 +74,16 @@ public sealed class TelemetryKeyRenderer : IDisposable
         return canvas;
     }
 
-    public static Bitmap RenderTextPanel(string text, int width, int height, string? textColor, string? backgroundColor)
+    public static Bitmap RenderTextPanel(string text, int width, int height, string? textColor, string? backgroundColor,
+        float? fontSize = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        if (fontSize is <= 0 or > ShortTextMaxFontSize)
+        {
+            throw new ArgumentOutOfRangeException(nameof(fontSize));
+        }
 
         Bitmap canvas = new(width, height);
         using Graphics g = Graphics.FromImage(canvas);
@@ -88,8 +93,40 @@ public sealed class TelemetryKeyRenderer : IDisposable
         g.Clear(ParseColor(backgroundColor) ?? s_defaultBackground);
 
         string normalizedText = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-        DrawText(g, normalizedText, ParseColor(textColor) ?? Color.White, false, null, width, height);
+        DrawText(g, normalizedText, ParseColor(textColor) ?? Color.White, false, null, width, height, fontSize);
         return canvas;
+    }
+
+    public static float GetCommonTextPanelFontSize(IEnumerable<(string Text, int Width, int Height)> samples)
+    {
+        ArgumentNullException.ThrowIfNull(samples);
+
+        using Bitmap surface = new(1, 1);
+        using Graphics g = Graphics.FromImage(surface);
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+
+        float commonFontSize = MaxFontSize;
+        bool hasText = false;
+        foreach ((string text, int width, int height) in samples)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+
+            string normalizedText = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+            string[] lines = normalizedText.Split('\n', StringSplitOptions.None);
+            if (lines.All(string.IsNullOrWhiteSpace))
+            {
+                continue;
+            }
+
+            float fontSize = FitFontSize(g, lines, width - (Margin * 2), height - (Margin * 2), MaxFontSize,
+                MinFontSize);
+            commonFontSize = Math.Min(commonFontSize, fontSize);
+            hasText = true;
+        }
+
+        return hasText ? commonFontSize : MaxFontSize;
     }
 
     public void Dispose()
@@ -197,7 +234,7 @@ public sealed class TelemetryKeyRenderer : IDisposable
     }
 
     private static void DrawText(Graphics g, string text, Color color, bool overImage,
-        IReadOnlyList<string?>? lineColors, int width, int height)
+        IReadOnlyList<string?>? lineColors, int width, int height, float? fixedFontSize = null)
     {
         string[] lines = text.Split('\n', StringSplitOptions.None);
         if (lines.All(string.IsNullOrWhiteSpace))
@@ -207,9 +244,9 @@ public sealed class TelemetryKeyRenderer : IDisposable
 
         float availableWidth = width - (Margin * 2);
         float availableHeight = height - (Margin * 2);
-        float fontSize = lines.Length == 1 && lines[0].Trim().Length <= ShortTextMaxLength
+        float fontSize = fixedFontSize ?? (lines.Length == 1 && lines[0].Trim().Length <= ShortTextMaxLength
             ? FitFontSize(g, lines, availableWidth, availableHeight, ShortTextMaxFontSize, MaxFontSize)
-            : FitFontSize(g, lines, availableWidth, availableHeight, MaxFontSize, MinFontSize);
+            : FitFontSize(g, lines, availableWidth, availableHeight, MaxFontSize, MinFontSize));
         using Font font = new(FontName, fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
 
         float lineHeight = font.GetHeight(g);

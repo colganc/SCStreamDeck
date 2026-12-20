@@ -268,6 +268,12 @@ public sealed class TelemetryDisplaySettings
 
     [JsonProperty("dialRightTemplate")] public string? DialRightTemplate { get; set; }
 
+    [JsonProperty("dialLeftFormatTemplateId")] public string? DialLeftFormatTemplateId { get; set; }
+
+    [JsonProperty("dialCenterFormatTemplateId")] public string? DialCenterFormatTemplateId { get; set; }
+
+    [JsonProperty("dialRightFormatTemplateId")] public string? DialRightFormatTemplateId { get; set; }
+
     [JsonProperty("decimals")] public int? Decimals { get; set; }
 
     /// <summary>Shows numbers from 1,000 on with an order of magnitude suffix (100,000 is 100k, 100,000,000 is 100m).</summary>

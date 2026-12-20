@@ -9,6 +9,8 @@ using SCStreamDeck.Services.Telemetry;
 
 namespace SCStreamDeck.ActionKeys;
 
+internal readonly record struct SettingDialPanelStyle(string? TextColor, string? BackgroundColor);
+
 /// <summary>
 ///     Shows the selected live setting and value on the dial's touch display, with the effect of turning left or
 ///     right. Rotate to adjust it and press to select the next setting.
@@ -17,7 +19,9 @@ namespace SCStreamDeck.ActionKeys;
 [PluginActionId("com.jarex985.scstreamdeck.settingdial")]
 public sealed class SettingDialKey : TelemetryDisplayKeyBase
 {
-private const int TouchPanelHeight = 100;
+    private const int LeftRightPanelWidth = 61;
+    private const int CenterPanelWidth = 74;
+    private const int TouchPanelHeight = 100;
 
     public SettingDialKey(SDConnection connection, InitialPayload payload) : this(connection, payload, CreateEvaluator())
     {
@@ -59,8 +63,13 @@ private const int TouchPanelHeight = 100;
         try
         {
             LiveSettingDialFeedback feedback = DialEvaluator.DialFeedback;
+            TelemetryDisplaySettings settings = DisplaySettings;
             await Connection.SetFeedbackAsync(
-                BuildFeedbackPayload(feedback, model.TextColor, model.BackgroundColor)).ConfigureAwait(false);
+                BuildFeedbackPayload(
+                    feedback,
+                    ResolvePanelStyle(settings.DialLeftFormatTemplateId, model),
+                    ResolvePanelStyle(settings.DialCenterFormatTemplateId, model),
+                    ResolvePanelStyle(settings.DialRightFormatTemplateId, model))).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -71,12 +80,42 @@ private const int TouchPanelHeight = 100;
     internal static JObject BuildFeedbackPayload(
         LiveSettingDialFeedback feedback, string? textColor, string? backgroundColor)
     {
+        SettingDialPanelStyle sharedStyle = new(textColor, backgroundColor);
+        return BuildFeedbackPayload(feedback, sharedStyle, sharedStyle, sharedStyle);
+    }
+
+    internal static JObject BuildFeedbackPayload(
+        LiveSettingDialFeedback feedback,
+        SettingDialPanelStyle leftStyle,
+        SettingDialPanelStyle centerStyle,
+        SettingDialPanelStyle rightStyle)
+    {
+        List<(string Text, int Width, int Height)> fontSamples = [];
+        AddFontSample(feedback.Left, LeftRightPanelWidth);
+        AddFontSample(feedback.Center, CenterPanelWidth);
+        AddFontSample(feedback.Right, LeftRightPanelWidth);
+        if (feedback.FontSizeSamples != null)
+        {
+            foreach (LiveSettingDialFontSample sample in feedback.FontSizeSamples)
+            {
+                AddFontSample(sample.Left, LeftRightPanelWidth);
+                AddFontSample(sample.Center, CenterPanelWidth);
+                AddFontSample(sample.Right, LeftRightPanelWidth);
+            }
+        }
+
+        float commonFontSize = TelemetryKeyRenderer.GetCommonTextPanelFontSize(fontSamples);
         return new JObject
         {
-            ["left"] = RenderPanel(feedback.Left, 61, textColor, backgroundColor ?? "#20252c"),
-            ["center"] = RenderPanel(feedback.Center, 74, textColor, backgroundColor ?? "#303741"),
-            ["right"] = RenderPanel(feedback.Right, 61, textColor, backgroundColor ?? "#20252c")
+            ["left"] = RenderPanel(feedback.Left, LeftRightPanelWidth, leftStyle.TextColor,
+                leftStyle.BackgroundColor ?? "#20252c", commonFontSize),
+            ["center"] = RenderPanel(feedback.Center, CenterPanelWidth, centerStyle.TextColor,
+                centerStyle.BackgroundColor ?? "#303741", commonFontSize),
+            ["right"] = RenderPanel(feedback.Right, LeftRightPanelWidth, rightStyle.TextColor,
+                rightStyle.BackgroundColor ?? "#20252c", commonFontSize)
         };
+
+        void AddFontSample(string text, int width) => fontSamples.Add((text, width, TouchPanelHeight));
     }
 
     protected override string AdditionalFeedbackCacheKey
@@ -84,7 +123,19 @@ private const int TouchPanelHeight = 100;
         get
         {
             LiveSettingDialFeedback feedback = DialEvaluator.DialFeedback;
-            return $"{feedback.Left}|{feedback.Center}|{feedback.Right}";
+            IEnumerable<string> samples = feedback.FontSizeSamples == null
+                ? Enumerable.Empty<string>()
+                : feedback.FontSizeSamples.SelectMany(sample => new[] { sample.Left, sample.Center, sample.Right });
+            TelemetryDisplaySettings settings = DisplaySettings;
+            return string.Join("|", new[]
+            {
+                feedback.Left,
+                feedback.Center,
+                feedback.Right,
+                PanelStyleCacheKey(settings.DialLeftFormatTemplateId),
+                PanelStyleCacheKey(settings.DialCenterFormatTemplateId),
+                PanelStyleCacheKey(settings.DialRightFormatTemplateId)
+            }.Concat(samples));
         }
     }
 
@@ -93,11 +144,26 @@ private const int TouchPanelHeight = 100;
             ServiceLocator.GetService<LiveSettingsService>(), LiveSettingAction.Select,
             ServiceLocator.GetService<DecelerationProfileService>(),
             ServiceLocator.GetService<TelemetryTemplateService>(),
-            ServiceLocator.GetService<UecSessionTracker>());
+            ServiceLocator.GetService<UecSessionTracker>(), includeDialFontSamples: true);
 
-    private static string RenderPanel(string text, int width, string? textColor, string backgroundColor)
+    private static string RenderPanel(string text, int width, string? textColor, string backgroundColor, float fontSize)
     {
-        using Bitmap bitmap = TelemetryKeyRenderer.RenderTextPanel(text, width, TouchPanelHeight, textColor, backgroundColor);
+        using Bitmap bitmap = TelemetryKeyRenderer.RenderTextPanel(
+            text, width, TouchPanelHeight, textColor, backgroundColor, fontSize);
         return Tools.ImageToBase64(bitmap, true);
+    }
+
+    private SettingDialPanelStyle ResolvePanelStyle(string? templateId, TelemetryRenderModel model)
+    {
+        TelemetryRuleAppearance template = ResolveFormatTemplateAppearance(templateId);
+        return new SettingDialPanelStyle(
+            template.TextColor ?? model.TextColor,
+            template.BackgroundColor ?? model.BackgroundColor);
+    }
+
+    private string PanelStyleCacheKey(string? templateId)
+    {
+        TelemetryRuleAppearance appearance = ResolveFormatTemplateAppearance(templateId);
+        return $"{templateId}|{appearance.TextColor}|{appearance.BackgroundColor}";
     }
 }

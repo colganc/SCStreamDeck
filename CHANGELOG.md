@@ -15,6 +15,16 @@ Notes:
 
 ---
 
+## v1.14.13.0 - Patch Release
+
+### Bug Fixes
+
+- **Settings Dial font consistency**: use one centered touch-display font size, sized for the tightest text across all panels and settings.
+
+### Features / Improvements
+
+- **Independent Settings Dial panel styles**: choose a shared format template for each panel's text and background colors; unset colors inherit the active rule.
+
 ## v1.14.12.0 - Patch Release
 
 ### Bug Fixes

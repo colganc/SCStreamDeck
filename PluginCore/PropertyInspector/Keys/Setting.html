@@ -220,7 +220,7 @@
       <div class="pi-telemetry-note">
         Configure these on the <b>Settings Dial</b>; they affect its touch display only. Tokens: <code>{label}</code>, <code>{name}</code>,
         <code>{value}</code>, <code>{step}</code>, <code>{unit}</code>, <code>{decrease}</code>, <code>{increase}</code>,
-        and <code>{value:attribute.path}</code>. Use <code>\n</code> for a new line; each panel is one centered cell and multiline text auto-fits, like Smart Key.
+        and <code>{value:attribute.path}</code>. Use <code>\n</code> for a new line; each panel is one centered cell, and all panels and settings share a font size sized to fit the tightest text.
         Leave a box blank to use its default. The dial key face displays <b>Settings</b>.
       </div>
       <div class="pi-picker-grid">
@@ -228,19 +228,22 @@
           <div class="pi-picker-label">Left turn</div>
           <textarea aria-label="Left turn template" class="pi-dial-template" id="dialLeftTemplateInput" placeholder="LEFT\n{decrease}"></textarea>
         </div>
+        <div id="dialLeftFormatTemplateRow"></div>
         <div class="pi-picker-row">
           <div class="pi-picker-label">Center</div>
           <textarea aria-label="Center template" class="pi-dial-template" id="dialCenterTemplateInput" placeholder="{label}\n{value}"></textarea>
         </div>
+        <div id="dialCenterFormatTemplateRow"></div>
         <div class="pi-picker-row">
           <div class="pi-picker-label">Right turn</div>
           <textarea aria-label="Right turn template" class="pi-dial-template" id="dialRightTemplateInput" placeholder="RIGHT\n{increase}"></textarea>
         </div>
+        <div id="dialRightFormatTemplateRow"></div>
       </div>
     </div>
 
     <div class="pi-section">
-      <div class="pi-telemetry-note">Format templates (text color, background color, image and flash) and flags are created on the <b>Config</b> key; pick them per rule below.</div>
+      <div class="pi-telemetry-note">Format templates (text color, background color, image and flash) and flags are created on the <b>Config</b> key. Each dial panel can choose its own format template for text/background colors; unset colors inherit the active rule. Images and flash continue to apply to the dial key face.</div>
     </div>
 
     <div class="pi-section">

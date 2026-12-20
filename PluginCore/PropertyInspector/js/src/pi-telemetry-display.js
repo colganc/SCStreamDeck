@@ -262,6 +262,12 @@
     ['dialCenterTemplate', document.getElementById('dialCenterTemplateInput'), '{label}\\n{value}'],
     ['dialRightTemplate', document.getElementById('dialRightTemplateInput'), 'RIGHT\\n{increase}']
   ];
+  const dialFormatTemplateInputs = [
+    ['dialLeftFormatTemplateId', 'Left turn format', document.getElementById('dialLeftFormatTemplateRow')],
+    ['dialCenterFormatTemplateId', 'Center format', document.getElementById('dialCenterFormatTemplateRow')],
+    ['dialRightFormatTemplateId', 'Right turn format', document.getElementById('dialRightFormatTemplateRow')]
+  ];
+  const dialFormatTemplateValues = {};
   let settingIds = null;
 
   setNameInput?.addEventListener('input', () => {
@@ -271,6 +277,22 @@
   dialTemplateInputs.forEach(([key, input]) => {
     input?.addEventListener('input', () => save(key, input.value || null));
   });
+
+  function renderDialFormatTemplateSelectors() {
+    dialFormatTemplateInputs.forEach(([key, label, container]) => {
+      if (!container) {
+        return;
+      }
+      container.replaceChildren(row(
+        label,
+        dialFormatTemplateSelect(dialFormatTemplateValues[key], (id) => {
+          dialFormatTemplateValues[key] = id || null;
+          save(key, dialFormatTemplateValues[key]);
+        }),
+        "Overrides this panel's text and background colors. Unset colors inherit the active rule; image and flash remain on the dial key face."
+      ));
+    });
+  }
 
   function renderSettingChecks() {
     if (!settingChecks) {
@@ -1052,6 +1074,11 @@
     }, 'pi-rule__select pi-rule__template');
   }
 
+  function dialFormatTemplateSelect(templateId, onSelect) {
+    const options = [['', 'Inherit active rule'], ...state.templates.map((t) => [t.id, templateName(t)])];
+    return selectInput(options, templateId || '', onSelect, 'pi-rule__select pi-rule__template');
+  }
+
   // Reads one list of the plugin's global settings and calls `onList` now and whenever it changes.
   function watchGlobalList(key, onList) {
     if (!globalThis.SDPIComponents?.useGlobalSettings) {
@@ -1076,6 +1103,9 @@
   watchGlobalList('formatTemplates', (list) => {
     state.templates = list;
     renderRules();
+    if (SETTING) {
+      renderDialFormatTemplateSelectors();
+    }
   });
   watchGlobalList('flags', (list) => {
     state.flags = list;
@@ -1126,6 +1156,12 @@
         if (input) {
           input.value = typeof v === 'string' ? v : defaultTemplate;
         }
+      });
+    });
+    dialFormatTemplateInputs.forEach(([key]) => {
+      useSetting(key, (v) => {
+        dialFormatTemplateValues[key] = typeof v === 'string' ? v : '';
+        renderDialFormatTemplateSelectors();
       });
     });
   }
@@ -1179,6 +1215,7 @@
     renderRules();
     if (SETTING) {
       renderSettingChecks();
+      renderDialFormatTemplateSelectors();
     }
     SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
   });
