@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.6.0 - Patch Release
+
+### Features / Improvements
+
+- **Settings Dial**: use a Stream Deck+ dial to cycle through live settings with a press and adjust the selected setting by rotating left or right. The touch display shows the setting text; existing Setting keys remain available.
+
+---
+
 ## v1.14.5.0 - Patch Release
 
 ### Features / Improvements

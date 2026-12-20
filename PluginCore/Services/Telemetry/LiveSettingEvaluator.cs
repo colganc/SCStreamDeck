@@ -37,16 +37,27 @@ public sealed class LiveSettingEvaluator(
     private LiveSettingsService Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
 
     // The key is always evaluated before it is pressed, so the set name is that of the current key settings.
-    public void OnKeyPressed()
+    public void OnKeyPressed() => Perform(action);
+
+    public void OnDialRotated(int ticks)
+    {
+        int direction = Math.Sign(ticks);
+        for (long i = 0; i < Math.Abs((long)ticks); i++)
+        {
+            Perform(direction > 0 ? LiveSettingAction.Increase : LiveSettingAction.Decrease);
+        }
+    }
+
+    private void Perform(LiveSettingAction requestedAction)
     {
         string set = _set;
-        switch (action)
+        switch (requestedAction)
         {
             case LiveSettingAction.Select:
                 Settings.SelectNext(set);
                 break;
             default:
-                bool increase = action == LiveSettingAction.Increase;
+                bool increase = requestedAction == LiveSettingAction.Increase;
                 string selectedId = Settings.SelectedFor(set).Id;
                 if (selectedId == LiveSettingsService.DecelId)
                 {

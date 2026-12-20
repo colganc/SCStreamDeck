@@ -111,13 +111,18 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
     public override async void KeyPressed(KeyPayload payload)
     {
+        await HandlePressAsync("key").ConfigureAwait(false);
+    }
+
+    protected async Task HandlePressAsync(string controlName)
+    {
         try
         {
-            // The rule that was active when the key was pressed decides what runs, even if the press changes it.
+            // The rule that was active when the control was pressed decides what runs, even if the press changes it.
             (TelemetryRuleMatch match, _, bool disabled, TelemetryRule? pressRule) = EvaluateCurrent();
             if (disabled)
             {
-                Log.Info($"{GetType().Name}: key pressed but the key is disabled, nothing runs");
+                Log.Info($"{GetType().Name}: {controlName} pressed but the action is disabled, nothing runs");
                 return;
             }
 
@@ -149,7 +154,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                 actions = actions.Where(a => a.IsLocalAction || a.IsGameAction).ToList();
             }
 
-            Log.Info($"{GetType().Name}: key pressed, {actions.Count} press action(s) to run (telemetry data: {match.HasData})");
+            Log.Info($"{GetType().Name}: {controlName} pressed, {actions.Count} press action(s) to run (telemetry data: {match.HasData})");
             if (actions.Count == 0)
             {
                 return;
@@ -190,6 +195,11 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     }
 
     public override async void KeyReleased(KeyPayload payload)
+    {
+        await HandleReleaseAsync().ConfigureAwait(false);
+    }
+
+    protected async Task HandleReleaseAsync()
     {
         try
         {
@@ -524,6 +534,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
                 using System.Drawing.Bitmap bitmap = _renderer.Render(model);
                 _ = SendImageAsync(Tools.ImageToBase64(bitmap, true));
+                _ = SendAdditionalFeedbackAsync(model.Text);
             }
         }
         catch (Exception ex)
@@ -548,6 +559,8 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             Log.Err($"[{nameof(TelemetryDisplayKeyBase)}] Failed to set image: {ex.Message}", ex);
         }
     }
+
+    protected virtual Task SendAdditionalFeedbackAsync(string text) => Task.CompletedTask;
 
     private async Task ExecuteAsync(string function, bool isKeyDown)
     {

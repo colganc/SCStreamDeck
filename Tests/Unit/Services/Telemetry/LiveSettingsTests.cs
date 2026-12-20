@@ -326,6 +326,30 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
+    public void DialRotationAdjustsByItsTicksAndPressSelectsWithinItsConfiguredSet()
+    {
+        LiveSettingsService service = NewService();
+        LiveSettingEvaluator evaluator = new(service, LiveSettingAction.Select);
+        TelemetryDisplaySettings display = new()
+        {
+            SetName = "flight",
+            SettingIds = [LiveSettingsService.RadarId, LiveSettingsService.HydrogenId]
+        };
+
+        Evaluate(evaluator, display);
+        evaluator.OnDialRotated(2);
+        service.CutoffSeconds.Should().Be(12);
+        evaluator.OnDialRotated(-1);
+        service.CutoffSeconds.Should().Be(11);
+
+        evaluator.OnKeyPressed();
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.HydrogenId);
+        evaluator.OnDialRotated(-2);
+        service.HydrogenLevel.Should().Be(15);
+        service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.HydrogenId);
+    }
+
+    [Fact]
     public void Evaluator_DecreaseAndIncreaseChangeTheSelectedSettingAndOnlyShowTheChange()
     {
         LiveSettingsService service = NewService();
