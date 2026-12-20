@@ -37,6 +37,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private readonly TemplateGroupRuleService _groupRules;
     private readonly UecSessionTracker _uec;
     private readonly TelemetryPassphraseSettings _passphrases;
+    private readonly TelemetryGameActionService _gameActions;
     private readonly IDisposable _subscription;
 
     private TelemetryDisplaySettings _display;
@@ -68,6 +69,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         _groupRules = deps.GroupRules;
         _uec = deps.Uec;
         _passphrases = deps.Passphrases;
+        _gameActions = deps.GameActions;
         _display = ParseSettings(payload.Settings);
         _flashTimer = new Timer(_ => Refresh(false), null, Timeout.Infinite, Timeout.Infinite);
 
@@ -143,8 +145,8 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             bool needsData = _evaluator is not RuleKeyEvaluator || TelemetryRuleEvaluator.ReadsTelemetry(display);
             if (!match.HasData && needsData)
             {
-                // Without telemetry only flags, vJoy and web pages work; Star Citizen actions need the game.
-                actions = actions.Where(a => a.IsLocalAction).ToList();
+                // Without telemetry local actions and the standalone game-action RPC still work.
+                actions = actions.Where(a => a.IsLocalAction || a.IsGameAction).ToList();
             }
 
             Log.Info($"{GetType().Name}: key pressed, {actions.Count} press action(s) to run (telemetry data: {match.HasData})");
@@ -158,7 +160,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                 PlayClickSoundIfConfigured();
             }
 
-            if (actions.All(a => a is { DelayMs: null or <= 0, IsLocalAction: false }))
+            if (actions.All(a => a is { DelayMs: null or <= 0, IsLocalAction: false, IsGameAction: false }))
             {
                 // Immediate actions behave like a normal key: all keys down now, all keys up when released (holds work).
                 string[] functions = actions.Select(a => a.Function!).ToArray();
@@ -269,6 +271,15 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
                 if (action.IsUrlAction)
                 {
                     WebLinkAction.Open(action.Url, _telemetry.Snapshot);
+                    continue;
+                }
+
+                if (action.IsGameAction)
+                {
+                    await _gameActions.TriggerGameActionAsync(
+                        action.GameAction!,
+                        action.HoldMs is > 0 ? Math.Min(action.HoldMs.Value, TelemetryGameActionService.MaxHoldMs) : null,
+                        token).ConfigureAwait(false);
                     continue;
                 }
 
@@ -568,8 +579,11 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     }
 
     [ExcludeFromCodeCoverage]
-    private void OnPropertyInspectorDidAppear(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> e) =>
+    private void OnPropertyInspectorDidAppear(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> e)
+    {
         SendFieldsToPropertyInspector();
+        SendGameActionsToPropertyInspector();
+    }
 
     [ExcludeFromCodeCoverage]
     private void OnSendToPlugin(object? sender, SDEventReceivedEventArgs<SendToPlugin> e)
@@ -579,6 +593,46 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             eventName.ToString() == "propertyInspectorConnected")
         {
             SendFieldsToPropertyInspector();
+            SendGameActionsToPropertyInspector();
+        }
+    }
+
+    private void SendGameActionsToPropertyInspector() => _ = SendGameActionsToPropertyInspectorAsync();
+
+    private async Task SendGameActionsToPropertyInspectorAsync()
+    {
+        try
+        {
+            IReadOnlyList<Sc.Game.Telemetry.V1.TriggerableAction> actions =
+                await _gameActions.ListTriggerableActionsAsync().ConfigureAwait(false);
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["gameActionsLoaded"] = true,
+                ["gameActions"] = new JArray(actions.Select(action => new JObject
+                {
+                    ["actionName"] = action.ActionName,
+                    ["category"] = action.Category,
+                    ["holdable"] = action.Holdable
+                }))
+            }).ConfigureAwait(false);
+        }
+        catch (Grpc.Core.RpcException ex)
+        {
+            Log.Warn($"[{nameof(TelemetryDisplayKeyBase)}] Could not load game actions: {ex.StatusCode}: {ex.Status.Detail}");
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["gameActionsLoaded"] = false,
+                ["gameActionsError"] = "Could not load game actions. Check that Star Citizen is running and the telemetry passphrase is configured."
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(TelemetryDisplayKeyBase)}] Game action list request failed: {ex.Message}", ex);
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["gameActionsLoaded"] = false,
+                ["gameActionsError"] = "Could not load game actions. Check the plugin log for details."
+            }).ConfigureAwait(false);
         }
     }
 

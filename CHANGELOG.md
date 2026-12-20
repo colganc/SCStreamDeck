@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.5.0 - Patch Release
+
+### Features / Improvements
+
+- **Trigger game actions through telemetry**: telemetry keys can now send a Star Citizen action through the local telemetry API instead of simulating a keyboard press. The action picker reflects the actions currently available in game, and holdable actions can be held for a configured duration. Keyboard press remains the default.
+
+---
+
 ## v1.14.4.0 - Patch Release
 
 ### Features / Improvements

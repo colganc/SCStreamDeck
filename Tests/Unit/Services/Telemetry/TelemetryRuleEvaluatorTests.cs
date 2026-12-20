@@ -165,8 +165,34 @@ public sealed class TelemetryAdvancedRuleTests
     {
         new TelemetryRule { Function = "v_toggle_lights" }.GetPressActions()
             .Should().ContainSingle().Which.Function.Should().Be("v_toggle_lights");
+        new TelemetryRule { GameAction = "v_toggle_lights", HoldMs = 500 }.GetPressActions()
+            .Should().ContainSingle().Which.Should().BeEquivalentTo(new TelemetryPressAction
+            {
+                GameAction = "v_toggle_lights",
+                HoldMs = 500
+            });
         new TelemetryRule { Actions = [new TelemetryPressAction()] }.GetPressActions().Should().BeEmpty();
         new TelemetryRule().GetPressActions().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void PressActions_KeepTelemetryActionsAndRejectEmptyOnes()
+    {
+        TelemetryRule rule = new()
+        {
+            Actions =
+            [
+                new TelemetryPressAction { GameAction = "v_toggle_lights", HoldMs = 250 },
+                new TelemetryPressAction { GameAction = " " }
+            ]
+        };
+
+        rule.GetPressActions().Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new TelemetryPressAction
+            {
+                GameAction = "v_toggle_lights",
+                HoldMs = 250
+            });
     }
 
     [Theory]

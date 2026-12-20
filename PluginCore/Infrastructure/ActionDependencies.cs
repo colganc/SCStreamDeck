@@ -35,7 +35,8 @@ internal static class ActionDependencies
         ServiceLocator.GetService<VJoyService>(),
         ServiceLocator.GetService<TemplateGroupRuleService>(),
         ServiceLocator.GetService<UecSessionTracker>(),
-        ServiceLocator.GetService<TelemetryPassphraseSettings>());
+        ServiceLocator.GetService<TelemetryPassphraseSettings>(),
+        ServiceLocator.GetService<TelemetryGameActionService>());
 
     public static ConfigKeyDependencies ForConfigKey() => new(
         ServiceLocator.GetService<TelemetryTemplateService>(),
@@ -67,7 +68,8 @@ internal sealed record TelemetryKeyDependencies(
     VJoyService VJoy,
     TemplateGroupRuleService GroupRules,
     UecSessionTracker Uec,
-    TelemetryPassphraseSettings Passphrases);
+    TelemetryPassphraseSettings Passphrases,
+    TelemetryGameActionService GameActions);
 
 internal sealed record SCActionBaseDependencies(
     InitializationService InitializationService,

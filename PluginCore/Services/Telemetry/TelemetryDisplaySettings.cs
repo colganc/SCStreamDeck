@@ -13,6 +13,12 @@ public sealed class TelemetryPressAction
     /// <summary>Star Citizen action name (as used in defaultProfile.xml).</summary>
     [JsonProperty("function")] public string? Function { get; set; }
 
+    /// <summary>Star Citizen action name sent through the telemetry API instead of a simulated key press.</summary>
+    [JsonProperty("gameAction")] public string? GameAction { get; set; }
+
+    /// <summary>Optional telemetry API hold duration in milliseconds; the game clamps this to 10 seconds.</summary>
+    [JsonProperty("holdMs")] public int? HoldMs { get; set; }
+
     /// <summary>
     ///     Id of a flag to change instead of running a Star Citizen action; <see cref="FlagMode" /> says how.
     /// </summary>
@@ -22,6 +28,8 @@ public sealed class TelemetryPressAction
     [JsonProperty("flagMode")] public string? FlagMode { get; set; }
 
     [JsonIgnore] public bool IsFlagAction => !string.IsNullOrWhiteSpace(Flag);
+
+    [JsonIgnore] public bool IsGameAction => !string.IsNullOrWhiteSpace(GameAction);
 
     /// <summary>A vJoy virtual joystick change to make instead of running a Star Citizen action.</summary>
     [JsonProperty("vjoy")] public VJoyAction? VJoy { get; set; }
@@ -116,6 +124,12 @@ public sealed class TelemetryRule
     /// <summary>Star Citizen action name executed on key press while this rule is active.</summary>
     [JsonProperty("function")] public string? Function { get; set; }
 
+    /// <summary>Game action triggered through the telemetry API while this rule is active.</summary>
+    [JsonProperty("gameAction")] public string? GameAction { get; set; }
+
+    /// <summary>Optional telemetry API hold duration in milliseconds.</summary>
+    [JsonProperty("holdMs")] public int? HoldMs { get; set; }
+
     /// <summary>
     ///     Advanced rules: several actions run in order on key press (each optionally after a delay). When present
     ///     they replace <see cref="Function" />.
@@ -134,6 +148,11 @@ public sealed class TelemetryRule
             return configured;
         }
 
+        if (!string.IsNullOrWhiteSpace(GameAction))
+        {
+            return [new TelemetryPressAction { GameAction = GameAction, HoldMs = HoldMs }];
+        }
+
         return string.IsNullOrWhiteSpace(Function) ? [] : [new TelemetryPressAction { Function = Function }];
     }
 
@@ -147,7 +166,7 @@ public sealed class TelemetryRule
 
     private static List<TelemetryPressAction> ValidActions(List<TelemetryPressAction>? actions) =>
         (actions ?? [])
-        .Where(a => a != null && (a.IsLocalAction || !string.IsNullOrWhiteSpace(a.Function)))
+        .Where(a => a != null && (a.IsLocalAction || a.IsGameAction || !string.IsNullOrWhiteSpace(a.Function)))
         .ToList();
 
     /// <summary>

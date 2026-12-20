@@ -52,6 +52,7 @@ public static class ServiceConfiguration
 
         services.AddSingleton<ITelemetrySchemaProvider, TelemetrySchemaProvider>();
         services.AddSingleton<TelemetryPassphraseSettings>();
+        services.AddSingleton<TelemetryGameActionService>();
         services.AddSingleton<TelemetryTemplateService>();
         services.AddSingleton<TelemetryFlagService>();
         services.AddSingleton<LiveSettingsService>();

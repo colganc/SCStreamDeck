@@ -122,6 +122,9 @@
   ];
   let functionOptions = [];
   let functionsLoaded = null;
+  let gameActionOptions = [];
+  let gameActionsLoaded = null;
+  let gameActionsError = '';
 
   const setters = {};
 
@@ -588,9 +591,25 @@
   }
 
   function renderPressAction(rule, idPrefix) {
-    return ADVANCED
-      ? renderPressActions(rule, idPrefix)
+    if (ADVANCED) {
+      return renderPressActions(rule, idPrefix);
+    }
+
+    const kind = rule.gameAction !== undefined && rule.gameAction !== null ? 'gameAction' : 'function';
+    const picker = kind === 'gameAction'
+      ? renderGameActionPicker(rule, `${idPrefix}-game-action`, () => saveRules(), true)
       : renderFunctionPicker(rule, `${idPrefix}-function`, () => saveRules());
+
+    return el('div', {class: 'pi-rule__actions-list'}, [
+      selectInput([['function', 'Keyboard press'], ['gameAction', 'Telemetry API action']], kind, (next) => {
+        rule.function = null;
+        rule.gameAction = next === 'gameAction' ? '' : null;
+        rule.holdMs = null;
+        saveRules();
+        renderRules();
+      }),
+      picker
+    ]);
   }
 
   // Advanced rules: an ordered list of actions, each with an optional delay before it. `prop` is the rule property
@@ -599,10 +618,14 @@
     const onEnter = prop === 'enterActions';
     // A single legacy `function` becomes the first entry of the list.
     if (!Array.isArray(rule[prop])) {
-      rule[prop] = !onEnter && rule.function ? [{function: rule.function, delayMs: null}] : [];
+      rule[prop] = !onEnter && (rule.function || rule.gameAction)
+        ? [{function: rule.function, gameAction: rule.gameAction, holdMs: rule.holdMs, delayMs: null}]
+        : [];
     }
     if (!onEnter) {
       rule.function = null;
+      rule.gameAction = null;
+      rule.holdMs = null;
     }
     const list = rule[prop];
 
@@ -641,9 +664,12 @@
       const isVJoy = !!action.vjoy;
       const isUrl = action.url !== undefined && action.url !== null;
       const isUecReset = action.uecReset === true;
-      const currentKind = isVJoy ? 'vjoy' : isFlag ? 'flag' : isUrl ? 'url' : isUecReset ? 'uecReset' : 'function';
-      line.appendChild(selectInput([['function', 'Star Citizen action'], ['flag', 'Flag'], ['vjoy', 'vJoy'], ['url', 'Open URL'], ['uecReset', 'Reset UEC count']], currentKind, (kind) => {
+      const currentKind = isVJoy ? 'vjoy' : isFlag ? 'flag' : isUrl ? 'url' : isUecReset ? 'uecReset' :
+        action.gameAction !== undefined && action.gameAction !== null ? 'gameAction' : 'function';
+      line.appendChild(selectInput([['function', 'Keyboard press'], ['gameAction', 'Telemetry API action'], ['flag', 'Flag'], ['vjoy', 'vJoy'], ['url', 'Open URL'], ['uecReset', 'Reset UEC count']], currentKind, (kind) => {
         action.function = null;
+        action.gameAction = kind === 'gameAction' ? '' : null;
+        action.holdMs = null;
         action.flag = kind === 'flag' ? '' : null;
         action.flagMode = kind === 'flag' ? 'toggle' : null;
         action.vjoy = kind === 'vjoy' ? defaultVJoy() : null;
@@ -660,6 +686,8 @@
             ? renderUrlAction(action)
             : isUecReset
               ? el('span', {class: 'pi-rule__hint', text: 'Restarts the UEC earned/lost count from the current balance.'})
+              : currentKind === 'gameAction'
+                ? renderGameActionPicker(action, `${idPrefix}-action-${index}-game`, () => saveRules())
               : renderFunctionPicker(action, `${idPrefix}-action-${index}`, () => saveRules(), false));
       wrap.appendChild(line);
     });
@@ -840,6 +868,78 @@
     return el('div', {class: 'pi-rule__press'}, [currentRow, dropdownRoot]);
   }
 
+  function renderGameActionPicker(target, rootId, onChanged, showClear = false) {
+    const selected = () => gameActionOptions.find((option) => option.value === target.gameAction);
+    const current = el('span', {
+      class: 'pi-rule__function',
+      text: selected()?.text || target.gameAction || 'Select a game action'
+    });
+    const currentRow = el('div', {class: 'pi-rule__press-current'}, [current]);
+    if (showClear) {
+      currentRow.appendChild(el('button', {
+        class: 'file-picker-clear', type: 'button', title: 'Clear telemetry action', text: 'X',
+        onClick: () => {
+          target.gameAction = null;
+          target.holdMs = null;
+          current.textContent = 'Select a game action';
+          onChanged();
+        }
+      }));
+    }
+
+    const dropdownRoot = el('div', {
+      class: 'pi-dropdown', id: rootId, 'data-placeholder': 'Search game actions...'
+    });
+    const wrap = el('div', {class: 'pi-rule__press'}, [currentRow, dropdownRoot]);
+    if (selected()?.holdable) {
+      wrap.appendChild(textInput(target.holdMs, 'hold duration (ms, max 10000)', (value) => {
+        const parsed = parseInt(value, 10);
+        target.holdMs = Number.isFinite(parsed) && parsed > 0
+          ? Math.min(parsed, 10_000)
+          : null;
+        onChanged();
+      }, 'number'));
+    }
+    wrap.appendChild(el('span', {
+      class: 'pi-rule__hint',
+      text: gameActionsLoaded === false
+        ? gameActionsError || 'Game actions are unavailable. Check the game and telemetry connection.'
+        : 'Triggers through the game telemetry API. Hold duration is optional and available only for holdable actions.'
+    }));
+
+    queueMicrotask(() => {
+      const dropdown = SCPI?.ui?.dropdown?.initDropdown?.({
+        rootId,
+        searchEnabled: true,
+        minLoadingMs: 0,
+        successFlashMs: 100,
+        emptyText: 'No matching game actions found',
+        maxResults: 80,
+        getText: (option) => String(option?.text ?? ''),
+        getValue: (option) => String(option?.value ?? ''),
+        getGroup: (option) => String(option?.group ?? ''),
+        onSelect: (option) => {
+          target.gameAction = option.value;
+          if (!option.holdable) {
+            target.holdMs = null;
+          }
+          onChanged();
+          renderRules();
+        }
+      });
+
+      if (gameActionsLoaded === null) {
+        dropdown?.setLoading?.(true, 'Loading game actions');
+      } else if (gameActionsLoaded === false) {
+        dropdown?.setLoading?.(true, gameActionsError || 'Game actions unavailable');
+      } else {
+        dropdown?.setItems?.(gameActionOptions);
+      }
+    });
+
+    return wrap;
+  }
+
   function moveRule(index, delta) {
     const target = index + delta;
     if (target < 0 || target >= state.rules.length) {
@@ -904,6 +1004,25 @@
     } else if (payload?.functionsLoaded === false) {
       functionsLoaded = false;
       functionOptions = [];
+      renderRules();
+    }
+
+    if (payload?.gameActionsLoaded === true) {
+      gameActionsLoaded = true;
+      gameActionsError = '';
+      gameActionOptions = (Array.isArray(payload.gameActions) ? payload.gameActions : [])
+        .filter((action) => action && typeof action.actionName === 'string')
+        .map((action) => ({
+          value: action.actionName,
+          text: action.actionName,
+          group: action.category || '',
+          holdable: !!action.holdable
+        }));
+      renderRules();
+    } else if (payload?.gameActionsLoaded === false) {
+      gameActionsLoaded = false;
+      gameActionsError = String(payload.gameActionsError || '');
+      gameActionOptions = [];
       renderRules();
     }
   });
