@@ -119,6 +119,16 @@ public sealed class TelemetryKeyRendererTests
     }
 
     [Fact]
+    public void RenderPanel_UsesSmartKeyBlackWhenBackgroundIsNotConfigured()
+    {
+        using TelemetryKeyRenderer renderer = new();
+
+        using Bitmap panel = renderer.RenderPanel(new TelemetryRenderModel("", null, null, null), 74, 100);
+
+        panel.GetPixel(0, 0).ToArgb().Should().Be(Color.Black.ToArgb());
+    }
+
+    [Fact]
     public void Render_HiddenEverything_DrawsOnlyBlack()
     {
         string path = WriteLimeImage();

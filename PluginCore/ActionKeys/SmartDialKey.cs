@@ -131,9 +131,9 @@ public sealed class SmartDialKey : TelemetryDisplayKeyBase
 
             JObject feedback = new()
             {
-                ["left"] = RenderPanel(left, 0, LeftRightPanelWidth, "#000000", fontSize),
-                ["center"] = RenderPanel(center, 1, CenterPanelWidth, "#303741", fontSize),
-                ["right"] = RenderPanel(right, 2, LeftRightPanelWidth, "#000000", fontSize)
+                ["left"] = RenderPanel(left, 0, LeftRightPanelWidth, fontSize),
+                ["center"] = RenderPanel(center, 1, CenterPanelWidth, fontSize),
+                ["right"] = RenderPanel(right, 2, LeftRightPanelWidth, fontSize)
             };
             await Connection.SetFeedbackAsync(feedback).ConfigureAwait(false);
         }
@@ -186,14 +186,14 @@ public sealed class SmartDialKey : TelemetryDisplayKeyBase
     }
 
     private string RenderPanel(
-        SmartDialPanelEvaluation panel, int index, int width, string defaultBackground, float fontSize)
+        SmartDialPanelEvaluation panel, int index, int width, float fontSize)
     {
         TelemetryRuleAppearance appearance = ResolveFormatTemplateAppearance(panel.Evaluation.Match.Rule.TemplateId);
         TelemetryRenderModel render = new(
             panel.Evaluation.Text,
             appearance.ImagePath,
             appearance.TextColor,
-            appearance.BackgroundColor ?? defaultBackground,
+            appearance.BackgroundColor,
             GetPanelHidden(index),
             TelemetryFlash.ParseTarget(appearance.FlashTarget),
             panel.Evaluation.LineColors);

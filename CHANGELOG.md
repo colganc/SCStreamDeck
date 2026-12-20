@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.15.1.0 - Patch Preview
+
+### Bug Fixes
+
+- **Smart Dial default background**: use Smart Key's black default for all touch panels when no background color is configured.
+
+---
+
 ## v1.15.0.0 - Feature Preview
 
 ### Features / Improvements
