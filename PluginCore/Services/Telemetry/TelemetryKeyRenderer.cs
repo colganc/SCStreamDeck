@@ -67,9 +67,28 @@ public sealed class TelemetryKeyRenderer : IDisposable
         if (!hideText)
         {
             // Text keeps its position over an image even while that image is blinked off.
-            DrawText(g, model.Text, ParseColor(model.TextColor) ?? Color.White, image != null, model.LineColors);
+            DrawText(g, model.Text, ParseColor(model.TextColor) ?? Color.White, image != null, model.LineColors, Size,
+                Size);
         }
 
+        return canvas;
+    }
+
+    public static Bitmap RenderTextPanel(string text, int width, int height, string? textColor, string? backgroundColor)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+
+        Bitmap canvas = new(width, height);
+        using Graphics g = Graphics.FromImage(canvas);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        g.Clear(ParseColor(backgroundColor) ?? s_defaultBackground);
+
+        string normalizedText = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        DrawText(g, normalizedText, ParseColor(textColor) ?? Color.White, false, null, width, height);
         return canvas;
     }
 
@@ -177,7 +196,8 @@ public sealed class TelemetryKeyRenderer : IDisposable
         g.DrawImage(image, (Size - width) / 2f, (Size - height) / 2f, width, height);
     }
 
-    private static void DrawText(Graphics g, string text, Color color, bool overImage, IReadOnlyList<string?>? lineColors)
+    private static void DrawText(Graphics g, string text, Color color, bool overImage,
+        IReadOnlyList<string?>? lineColors, int width, int height)
     {
         string[] lines = text.Split('\n', StringSplitOptions.None);
         if (lines.All(string.IsNullOrWhiteSpace))
@@ -185,15 +205,16 @@ public sealed class TelemetryKeyRenderer : IDisposable
             return;
         }
 
-        float available = Size - (Margin * 2);
+        float availableWidth = width - (Margin * 2);
+        float availableHeight = height - (Margin * 2);
         float fontSize = lines.Length == 1 && lines[0].Trim().Length <= ShortTextMaxLength
-            ? FitFontSize(g, lines, available, available, ShortTextMaxFontSize, MaxFontSize)
-            : FitFontSize(g, lines, available, available, MaxFontSize, MinFontSize);
+            ? FitFontSize(g, lines, availableWidth, availableHeight, ShortTextMaxFontSize, MaxFontSize)
+            : FitFontSize(g, lines, availableWidth, availableHeight, MaxFontSize, MinFontSize);
         using Font font = new(FontName, fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
 
         float lineHeight = font.GetHeight(g);
         float blockHeight = lineHeight * lines.Length;
-        float top = overImage ? Size - Margin - blockHeight : (Size - blockHeight) / 2f;
+        float top = overImage ? height - Margin - blockHeight : (height - blockHeight) / 2f;
 
         using StringFormat format = new(StringFormatFlags.NoWrap)
         {
@@ -205,7 +226,7 @@ public sealed class TelemetryKeyRenderer : IDisposable
         {
             Color lineColor = lineColors != null && i < lineColors.Count ? ParseColor(lineColors[i]) ?? color : color;
             using SolidBrush brush = new(lineColor);
-            RectangleF box = new(Margin, top + (lineHeight * i), available, lineHeight);
+            RectangleF box = new(Margin, top + (lineHeight * i), availableWidth, lineHeight);
             using GraphicsPath path = new();
             path.AddString(lines[i], font.FontFamily, (int)font.Style, fontSize, box, format);
 

@@ -28,6 +28,35 @@ public sealed class TelemetryKeyRendererTests
     }
 
     [Fact]
+    public void RenderTextPanel_CentersMultilineTextAndUsesResolvedColors()
+    {
+        const int width = 61;
+        const int height = 100;
+
+        using Bitmap bitmap = TelemetryKeyRenderer.RenderTextPanel("LEFT\n-1 s", width, height, "#123456", "#abcdef");
+
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(ColorTranslator.FromHtml("#abcdef").ToArgb());
+        List<(int X, int Y)> textPixels = [];
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color pixel = bitmap.GetPixel(x, y);
+                if (pixel.R < 100 && pixel.G < 120 && pixel.B < 140)
+                {
+                    textPixels.Add((x, y));
+                }
+            }
+        }
+
+        textPixels.Should().NotBeEmpty();
+        int centerX = (textPixels.Min(pixel => pixel.X) + textPixels.Max(pixel => pixel.X)) / 2;
+        int centerY = (textPixels.Min(pixel => pixel.Y) + textPixels.Max(pixel => pixel.Y)) / 2;
+        Math.Abs(centerX - ((width - 1) / 2)).Should().BeInRange(0, 2);
+        Math.Abs(centerY - ((height - 1) / 2)).Should().BeInRange(0, 7);
+    }
+
+    [Fact]
     public void Render_UsesImageAndIgnoresMissingFiles()
     {
         string path = Path.Combine(Path.GetTempPath(), $"telemetry-test-{Guid.NewGuid():N}.png");

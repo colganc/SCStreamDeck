@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Drawing;
 using FluentAssertions;
 using Newtonsoft.Json.Linq;
 using SCStreamDeck.ActionKeys;
@@ -376,66 +377,48 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
-    public void DialFeedback_SplitsTemplateLinesAcrossTouchLayoutRows()
-    {
-        LiveSettingDialFeedback feedback = new("LEFT\n-1 s", "RADAR\n10 s", "RIGHT\n+1 s");
-
-        feedback.ToLayoutFeedback().Should().BeEquivalentTo(new Dictionary<string, string>
-        {
-            ["left1"] = "LEFT",
-            ["left2"] = "",
-            ["left3"] = "-1 s",
-            ["center1"] = "RADAR",
-            ["center2"] = "",
-            ["center3"] = "10 s",
-            ["right1"] = "RIGHT",
-            ["right2"] = "",
-            ["right3"] = "+1 s"
-        });
-    }
-
-    [Fact]
-    public void DialFeedback_CentersSingleLineAndCombinesLinesBeyondThree()
-    {
-        LiveSettingDialFeedback feedback = new("Decrease", "Current value", "One\nTwo\nThree\nFour");
-
-        Dictionary<string, string> values = feedback.ToLayoutFeedback();
-        values["left1"].Should().BeEmpty();
-        values["left2"].Should().Be("Decrease");
-        values["left3"].Should().BeEmpty();
-        values["right3"].Should().Be("Three Four");
-    }
-
-    [Fact]
-    public void SettingDialFeedback_AppliesSharedTextAndBackgroundColorsToEveryPanelRow()
+    public void SettingDialFeedback_RendersExactlyThreeStyledPanelImages()
     {
         JObject payload = SettingDialKey.BuildFeedbackPayload(
             new LiveSettingDialFeedback("LEFT\n-1 s", "RADAR\n10 s", "RIGHT\n+1 s"),
             "#123456", "#abcdef");
 
-        payload.Properties().Should().HaveCount(9);
-        foreach (JProperty property in payload.Properties())
+        payload.Properties().Select(property => property.Name).Should().BeEquivalentTo("left", "center", "right");
+        (string Key, int Width)[] panels = [("left", 61), ("center", 74), ("right", 61)];
+        foreach ((string key, int width) in panels)
         {
-            property.Value["color"]!.Value<string>().Should().Be("#123456");
-            property.Value["background"]!.Value<string>().Should().Be("#abcdef");
-            property.Value["alignment"]!.Value<string>().Should().Be("center");
-        }
+            string imageData = payload[key]!.Value<string>()!;
+            string base64 = imageData[(imageData.IndexOf(',') + 1)..];
+            using MemoryStream stream = new(Convert.FromBase64String(base64));
+            using Bitmap bitmap = new(stream);
 
-        payload["left1"]!["value"]!.Value<string>().Should().Be("LEFT");
-        payload["center3"]!["value"]!.Value<string>().Should().Be("10 s");
-        payload["right3"]!["value"]!.Value<string>().Should().Be("+1 s");
+            bitmap.Width.Should().Be(width);
+            bitmap.Height.Should().Be(100);
+            bitmap.GetPixel(0, 0).ToArgb().Should().Be(ColorTranslator.FromHtml("#abcdef").ToArgb());
+        }
     }
 
     [Fact]
-    public void SettingDialFeedback_RestoresPanelDefaultColorsWhenNoRuleStyleIsSet()
+    public void SettingDialFeedback_UsesPanelDefaultBackgroundsWithoutRuleColors()
     {
         JObject payload = SettingDialKey.BuildFeedbackPayload(
             new LiveSettingDialFeedback("LEFT", "CENTER", "RIGHT"), null, null);
+        (string Key, string Background)[] panels =
+        [
+            ("left", "#20252c"),
+            ("center", "#303741"),
+            ("right", "#20252c")
+        ];
 
-        payload["left2"]!["color"]!.Value<string>().Should().Be("white");
-        payload["left2"]!["background"]!.Value<string>().Should().Be("#20252c");
-        payload["center2"]!["background"]!.Value<string>().Should().Be("#303741");
-        payload["right2"]!["background"]!.Value<string>().Should().Be("#20252c");
+        foreach ((string key, string background) in panels)
+        {
+            string imageData = payload[key]!.Value<string>()!;
+            string base64 = imageData[(imageData.IndexOf(',') + 1)..];
+            using MemoryStream stream = new(Convert.FromBase64String(base64));
+            using Bitmap bitmap = new(stream);
+
+            bitmap.GetPixel(0, 0).ToArgb().Should().Be(ColorTranslator.FromHtml(background).ToArgb());
+        }
     }
 
     [Fact]

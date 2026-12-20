@@ -13,45 +13,7 @@ public enum LiveSettingAction
     Increase
 }
 
-public sealed record LiveSettingDialFeedback(string Left, string Center, string Right)
-{
-    public Dictionary<string, string> ToLayoutFeedback()
-    {
-        Dictionary<string, string> feedback = new(StringComparer.Ordinal);
-        AddPanel("left", Left);
-        AddPanel("center", Center);
-        AddPanel("right", Right);
-        return feedback;
-
-        void AddPanel(string panel, string text)
-        {
-            string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal)
-                .Replace('\r', '\n')
-                .Split('\n');
-            string[] rows = ["", "", ""];
-            switch (lines.Length)
-            {
-                case 1:
-                    rows[1] = lines[0];
-                    break;
-                case 2:
-                    rows[0] = lines[0];
-                    rows[2] = lines[1];
-                    break;
-                default:
-                    rows[0] = lines[0];
-                    rows[1] = lines[1];
-                    rows[2] = string.Join(" ", lines.Skip(2));
-                    break;
-            }
-
-            for (int i = 0; i < rows.Length; i++)
-            {
-                feedback[$"{panel}{i + 1}"] = rows[i];
-            }
-        }
-    }
-}
+public sealed record LiveSettingDialFeedback(string Left, string Center, string Right);
 
 /// <summary>
 ///     Setting keys: the Selector key shows the setting that is currently selected and its value, and pressing it

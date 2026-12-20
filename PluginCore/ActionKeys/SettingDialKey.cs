@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Payloads;
 using Newtonsoft.Json.Linq;
@@ -16,6 +17,8 @@ namespace SCStreamDeck.ActionKeys;
 [PluginActionId("com.jarex985.scstreamdeck.settingdial")]
 public sealed class SettingDialKey : TelemetryDisplayKeyBase
 {
+private const int TouchPanelHeight = 100;
+
     public SettingDialKey(SDConnection connection, InitialPayload payload) : this(connection, payload, CreateEvaluator())
     {
     }
@@ -68,22 +71,12 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
     internal static JObject BuildFeedbackPayload(
         LiveSettingDialFeedback feedback, string? textColor, string? backgroundColor)
     {
-        JObject payload = new();
-        foreach ((string key, string value) in feedback.ToLayoutFeedback())
+        return new JObject
         {
-            string defaultBackground = key.StartsWith("center", StringComparison.Ordinal)
-                ? "#303741"
-                : "#20252c";
-            payload[key] = new JObject
-            {
-                ["value"] = value,
-                ["color"] = textColor ?? "white",
-                ["background"] = backgroundColor ?? defaultBackground,
-                ["alignment"] = "center"
-            };
-        }
-
-        return payload;
+            ["left"] = RenderPanel(feedback.Left, 61, textColor, backgroundColor ?? "#20252c"),
+            ["center"] = RenderPanel(feedback.Center, 74, textColor, backgroundColor ?? "#303741"),
+            ["right"] = RenderPanel(feedback.Right, 61, textColor, backgroundColor ?? "#20252c")
+        };
     }
 
     protected override string AdditionalFeedbackCacheKey
@@ -101,4 +94,10 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
             ServiceLocator.GetService<DecelerationProfileService>(),
             ServiceLocator.GetService<TelemetryTemplateService>(),
             ServiceLocator.GetService<UecSessionTracker>());
+
+    private static string RenderPanel(string text, int width, string? textColor, string backgroundColor)
+    {
+        using Bitmap bitmap = TelemetryKeyRenderer.RenderTextPanel(text, width, TouchPanelHeight, textColor, backgroundColor);
+        return Tools.ImageToBase64(bitmap, true);
+    }
 }

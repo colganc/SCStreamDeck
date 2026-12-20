@@ -15,6 +15,12 @@ Notes:
 
 ---
 
+## v1.14.12.0 - Patch Release
+
+### Bug Fixes
+
+- **Settings Dial centering**: render each left, center and right touch-display panel as one centered cell, with multiline text auto-fitted like Smart Key.
+
 ## v1.14.11.0 - Patch Release
 
 ### Bug Fixes
