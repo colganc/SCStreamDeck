@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Payloads;
+using Newtonsoft.Json.Linq;
 using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Services.Telemetry;
@@ -50,17 +51,39 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
         await HandleReleaseAsync().ConfigureAwait(false);
     }
 
-    protected override async Task SendAdditionalFeedbackAsync(string text)
+    protected override async Task SendAdditionalFeedbackAsync(TelemetryRenderModel model)
     {
         try
         {
             LiveSettingDialFeedback feedback = DialEvaluator.DialFeedback;
-            await Connection.SetFeedbackAsync(feedback.ToLayoutFeedback()).ConfigureAwait(false);
+            await Connection.SetFeedbackAsync(
+                BuildFeedbackPayload(feedback, model.TextColor, model.BackgroundColor)).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             Log.Err($"[{nameof(SettingDialKey)}] Failed to update the touch display: {ex.Message}", ex);
         }
+    }
+
+    internal static JObject BuildFeedbackPayload(
+        LiveSettingDialFeedback feedback, string? textColor, string? backgroundColor)
+    {
+        JObject payload = new();
+        foreach ((string key, string value) in feedback.ToLayoutFeedback())
+        {
+            string defaultBackground = key.StartsWith("center", StringComparison.Ordinal)
+                ? "#303741"
+                : "#20252c";
+            payload[key] = new JObject
+            {
+                ["value"] = value,
+                ["color"] = textColor ?? "white",
+                ["background"] = backgroundColor ?? defaultBackground,
+                ["alignment"] = "center"
+            };
+        }
+
+        return payload;
     }
 
     protected override string AdditionalFeedbackCacheKey

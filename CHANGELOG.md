@@ -15,6 +15,12 @@ Notes:
 
 ---
 
+## v1.14.11.0 - Patch Release
+
+### Bug Fixes
+
+- **Settings Dial format templates**: apply the active rule's shared text and background colors to each touch-display panel, with centered text.
+
 ## v1.14.10.0 - Patch Release
 
 ### Bug Fixes

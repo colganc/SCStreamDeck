@@ -538,7 +538,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
                 using System.Drawing.Bitmap bitmap = _renderer.Render(model);
                 _ = SendImageAsync(Tools.ImageToBase64(bitmap, true));
-                _ = SendAdditionalFeedbackAsync(model.Text);
+                _ = SendAdditionalFeedbackAsync(model);
             }
         }
         catch (Exception ex)
@@ -564,7 +564,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         }
     }
 
-    protected virtual Task SendAdditionalFeedbackAsync(string text) => Task.CompletedTask;
+    protected virtual Task SendAdditionalFeedbackAsync(TelemetryRenderModel model) => Task.CompletedTask;
 
     protected virtual string AdditionalFeedbackCacheKey => string.Empty;
 

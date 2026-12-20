@@ -5,7 +5,7 @@
     {
       "key": "left1",
       "type": "text",
-      "rect": [0, 0, 61, 33],
+      "rect": [0, 22, 61, 18],
       "background": "#20252c",
       "font": {
         "size": 13,
@@ -16,7 +16,7 @@
     {
       "key": "left2",
       "type": "text",
-      "rect": [0, 33, 61, 34],
+      "rect": [0, 41, 61, 18],
       "background": "#20252c",
       "font": {
         "size": 13,
@@ -27,7 +27,7 @@
     {
       "key": "left3",
       "type": "text",
-      "rect": [0, 67, 61, 33],
+      "rect": [0, 60, 61, 18],
       "background": "#20252c",
       "font": {
         "size": 13,
@@ -38,7 +38,7 @@
     {
       "key": "center1",
       "type": "text",
-      "rect": [63, 0, 74, 33],
+      "rect": [63, 22, 74, 18],
       "background": "#303741",
       "font": {
         "size": 14,
@@ -49,7 +49,7 @@
     {
       "key": "center2",
       "type": "text",
-      "rect": [63, 33, 74, 34],
+      "rect": [63, 41, 74, 18],
       "background": "#303741",
       "font": {
         "size": 14,
@@ -60,7 +60,7 @@
     {
       "key": "center3",
       "type": "text",
-      "rect": [63, 67, 74, 33],
+      "rect": [63, 60, 74, 18],
       "background": "#303741",
       "font": {
         "size": 14,
@@ -71,7 +71,7 @@
     {
       "key": "right1",
       "type": "text",
-      "rect": [139, 0, 61, 33],
+      "rect": [139, 22, 61, 18],
       "background": "#20252c",
       "font": {
         "size": 13,
@@ -82,7 +82,7 @@
     {
       "key": "right2",
       "type": "text",
-      "rect": [139, 33, 61, 34],
+      "rect": [139, 41, 61, 18],
       "background": "#20252c",
       "font": {
         "size": 13,
@@ -93,7 +93,7 @@
     {
       "key": "right3",
       "type": "text",
-      "rect": [139, 67, 61, 33],
+      "rect": [139, 60, 61, 18],
       "background": "#20252c",
       "font": {
         "size": 13,

@@ -1,5 +1,7 @@
 using System.Globalization;
 using FluentAssertions;
+using Newtonsoft.Json.Linq;
+using SCStreamDeck.ActionKeys;
 using SCStreamDeck.Services.Telemetry;
 
 namespace Tests.Unit.Services.Telemetry;
@@ -402,6 +404,38 @@ public sealed class LiveSettingsTests : IDisposable
         values["left2"].Should().Be("Decrease");
         values["left3"].Should().BeEmpty();
         values["right3"].Should().Be("Three Four");
+    }
+
+    [Fact]
+    public void SettingDialFeedback_AppliesSharedTextAndBackgroundColorsToEveryPanelRow()
+    {
+        JObject payload = SettingDialKey.BuildFeedbackPayload(
+            new LiveSettingDialFeedback("LEFT\n-1 s", "RADAR\n10 s", "RIGHT\n+1 s"),
+            "#123456", "#abcdef");
+
+        payload.Properties().Should().HaveCount(9);
+        foreach (JProperty property in payload.Properties())
+        {
+            property.Value["color"]!.Value<string>().Should().Be("#123456");
+            property.Value["background"]!.Value<string>().Should().Be("#abcdef");
+            property.Value["alignment"]!.Value<string>().Should().Be("center");
+        }
+
+        payload["left1"]!["value"]!.Value<string>().Should().Be("LEFT");
+        payload["center3"]!["value"]!.Value<string>().Should().Be("10 s");
+        payload["right3"]!["value"]!.Value<string>().Should().Be("+1 s");
+    }
+
+    [Fact]
+    public void SettingDialFeedback_RestoresPanelDefaultColorsWhenNoRuleStyleIsSet()
+    {
+        JObject payload = SettingDialKey.BuildFeedbackPayload(
+            new LiveSettingDialFeedback("LEFT", "CENTER", "RIGHT"), null, null);
+
+        payload["left2"]!["color"]!.Value<string>().Should().Be("white");
+        payload["left2"]!["background"]!.Value<string>().Should().Be("#20252c");
+        payload["center2"]!["background"]!.Value<string>().Should().Be("#303741");
+        payload["right2"]!["background"]!.Value<string>().Should().Be("#20252c");
     }
 
     [Fact]
