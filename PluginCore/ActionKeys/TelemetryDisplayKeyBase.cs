@@ -512,7 +512,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
                 ArmFlashTimer(untilSwitch);
 
-                string key = $"{model.Text}|{model.ImagePath}|{model.TextColor}|{model.BackgroundColor}|{model.Hidden}|{model.FlashTarget}|{string.Join(',', model.LineColors ?? [])}";
+                string key = $"{model.Text}|{model.ImagePath}|{model.TextColor}|{model.BackgroundColor}|{model.Hidden}|{model.FlashTarget}|{string.Join(',', model.LineColors ?? [])}|{AdditionalFeedbackCacheKey}";
                 if (!force && key == _renderedKey)
                 {
                     _dirty = false;
@@ -561,6 +561,8 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     }
 
     protected virtual Task SendAdditionalFeedbackAsync(string text) => Task.CompletedTask;
+
+    protected virtual string AdditionalFeedbackCacheKey => string.Empty;
 
     private async Task ExecuteAsync(string function, bool isKeyDown)
     {

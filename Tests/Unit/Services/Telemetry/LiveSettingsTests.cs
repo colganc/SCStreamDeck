@@ -337,13 +337,18 @@ public sealed class LiveSettingsTests : IDisposable
         };
 
         Evaluate(evaluator, display);
+        evaluator.DialFeedback.Should().Be(new LiveSettingDialFeedback("RADAR", "10 s", "-1 s", "+1 s"));
         evaluator.OnDialRotated(2);
         service.CutoffSeconds.Should().Be(12);
         evaluator.OnDialRotated(-1);
         service.CutoffSeconds.Should().Be(11);
+        Evaluate(evaluator, display);
+        evaluator.DialFeedback.Value.Should().Be("11 s");
 
         evaluator.OnKeyPressed();
         service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.HydrogenId);
+        Evaluate(evaluator, display);
+        evaluator.DialFeedback.Should().Be(new LiveSettingDialFeedback("H-FUEL", "25%", "-5%", "+5%"));
         evaluator.OnDialRotated(-2);
         service.HydrogenLevel.Should().Be(15);
         service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.HydrogenId);

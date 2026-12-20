@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.7.0 - Patch Release
+
+### Features / Improvements
+
+- **Settings Dial display**: the touch display is split into left, center and right panels, showing what each turn does and the selected setting's current value.
+
+---
+
 ## v1.14.6.0 - Patch Release
 
 ### Features / Improvements

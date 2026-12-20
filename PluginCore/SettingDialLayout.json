@@ -3,11 +3,45 @@
   "id": "com.jarex985.scstreamdeck.settingdial",
   "items": [
     {
+      "key": "left",
+      "type": "text",
+      "rect": [0, 0, 61, 100],
+      "background": "#20252c",
+      "font": {
+        "size": 15,
+        "weight": 600
+      },
+      "alignment": "center"
+    },
+    {
       "key": "setting",
       "type": "text",
-      "rect": [8, 8, 184, 84],
+      "rect": [63, 0, 74, 42],
+      "background": "#303741",
       "font": {
-        "size": 22,
+        "size": 14,
+        "weight": 600
+      },
+      "alignment": "center"
+    },
+    {
+      "key": "value",
+      "type": "text",
+      "rect": [63, 42, 74, 58],
+      "background": "#303741",
+      "font": {
+        "size": 20,
+        "weight": 700
+      },
+      "alignment": "center"
+    },
+    {
+      "key": "right",
+      "type": "text",
+      "rect": [139, 0, 61, 100],
+      "background": "#20252c",
+      "font": {
+        "size": 15,
         "weight": 600
       },
       "alignment": "center"

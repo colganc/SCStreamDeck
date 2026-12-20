@@ -13,6 +13,9 @@ public enum LiveSettingAction
     Increase
 }
 
+public sealed record LiveSettingDialFeedback(
+    string SettingLabel, string Value, string Decrease, string Increase);
+
 /// <summary>
 ///     Setting keys: the Selector key shows the setting that is currently selected and its value, and pressing it
 ///     selects the next setting; the Decrease and Increase keys change the selected setting by one step and only
@@ -33,8 +36,11 @@ public sealed class LiveSettingEvaluator(
     : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
 {
     private volatile string _set = string.Empty;
+    private LiveSettingDialFeedback _dialFeedback = new(string.Empty, string.Empty, string.Empty, string.Empty);
 
     private LiveSettingsService Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
+
+    public LiveSettingDialFeedback DialFeedback => Volatile.Read(ref _dialFeedback);
 
     // The key is always evaluated before it is pressed, so the set name is that of the current key settings.
     public void OnKeyPressed() => Perform(action);
@@ -149,6 +155,9 @@ public sealed class LiveSettingEvaluator(
         string text = TelemetryTextFormatter.Apply(
             template, label, valueText,
             path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate), tokens);
+
+        Volatile.Write(ref _dialFeedback, new LiveSettingDialFeedback(
+            label, valueText, selected.Change(false), selected.Change(true)));
 
         return new TelemetryEvaluation(match, text);
     }

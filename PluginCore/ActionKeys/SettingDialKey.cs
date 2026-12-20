@@ -8,8 +8,8 @@ using SCStreamDeck.Services.Telemetry;
 namespace SCStreamDeck.ActionKeys;
 
 /// <summary>
-///     Shows the selected live setting on the dial's touch display. Rotate to adjust it and press to select the next
-///     setting.
+///     Shows the selected live setting and value on the dial's touch display, with the effect of turning left or
+///     right. Rotate to adjust it and press to select the next setting.
 /// </summary>
 [SuppressMessage("ReSharper", "UnusedType.Global", Justification = "Stream Deck action instantiated via SDK reflection")]
 [PluginActionId("com.jarex985.scstreamdeck.settingdial")]
@@ -53,11 +53,27 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
     {
         try
         {
-            await Connection.SetFeedbackAsync("setting", text).ConfigureAwait(false);
+            LiveSettingDialFeedback feedback = _evaluator.DialFeedback;
+            await Connection.SetFeedbackAsync(new Dictionary<string, string>
+            {
+                ["left"] = $"LEFT\n{feedback.Decrease}",
+                ["setting"] = feedback.SettingLabel,
+                ["value"] = feedback.Value,
+                ["right"] = $"RIGHT\n{feedback.Increase}"
+            }).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             Log.Err($"[{nameof(SettingDialKey)}] Failed to update the touch display: {ex.Message}", ex);
+        }
+    }
+
+    protected override string AdditionalFeedbackCacheKey
+    {
+        get
+        {
+            LiveSettingDialFeedback feedback = _evaluator.DialFeedback;
+            return $"{feedback.SettingLabel}|{feedback.Value}|{feedback.Decrease}|{feedback.Increase}";
         }
     }
 
