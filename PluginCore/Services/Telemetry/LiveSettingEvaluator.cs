@@ -198,14 +198,19 @@ public sealed class LiveSettingEvaluator(
         if (IncludeDialFontSamples)
         {
             List<LiveSettingDialFontSample> samples = [];
-            foreach (LiveSettingDefinition definition in LiveSettingsService.Definitions)
+            HashSet<string> allowedIds = new(display.SettingIds ?? [], StringComparer.Ordinal);
+            List<LiveSettingDefinition> fontSettings = LiveSettingsService.Definitions
+                .Where(definition => allowedIds.Count == 0 || allowedIds.Contains(definition.Id))
+                .ToList();
+            if (fontSettings.Count == 0)
             {
-                double current = Settings.Get(definition.Id);
-                foreach (double candidateValue in new[] { definition.Min, definition.Max, current }.Distinct())
-                {
-                    LiveSettingDialFeedback candidate = FormatDialFeedback(definition, candidateValue);
-                    samples.Add(new LiveSettingDialFontSample(candidate.Left, candidate.Center, candidate.Right));
-                }
+                fontSettings = [.. LiveSettingsService.Definitions];
+            }
+
+            foreach (LiveSettingDefinition definition in fontSettings)
+            {
+                LiveSettingDialFeedback candidate = FormatDialFeedback(definition, Settings.Get(definition.Id));
+                samples.Add(new LiveSettingDialFontSample(candidate.Left, candidate.Center, candidate.Right));
             }
 
             dialFeedback = dialFeedback with { FontSizeSamples = samples };

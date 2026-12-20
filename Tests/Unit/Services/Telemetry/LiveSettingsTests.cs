@@ -377,7 +377,7 @@ public sealed class LiveSettingsTests : IDisposable
     }
 
     [Fact]
-    public void DialFeedback_FontSamplesIncludeEverySettingAndItsValueLimits()
+    public void DialFeedback_FontSamplesUseCurrentValuesAcrossEverySetting()
     {
         LiveSettingEvaluator evaluator = new(
             NewService(), LiveSettingAction.Select, includeDialFontSamples: true);
@@ -389,8 +389,10 @@ public sealed class LiveSettingsTests : IDisposable
         Evaluate(evaluator, display);
 
         LiveSettingDialFontSample[] samples = evaluator.DialFeedback.FontSizeSamples!.ToArray();
-        samples.Should().Contain(sample => sample.Center == "O-SPD\n1000 m/s");
-        samples.Should().Contain(sample => sample.Center == "H-FUEL\n0%");
+        samples.Should().HaveCount(LiveSettingsService.Definitions.Count);
+        samples.Should().Contain(sample => sample.Center == "O-SPD\n200 m/s");
+        samples.Should().Contain(sample => sample.Center == "H-FUEL\n25%");
+        samples.Should().NotContain(sample => sample.Center == "O-SPD\n1000 m/s");
     }
 
     [Fact]
@@ -474,9 +476,9 @@ public sealed class LiveSettingsTests : IDisposable
             new LiveSettingDialFeedback("LEFT", "CENTER", "RIGHT"), null, null);
         (string Key, string Background)[] panels =
         [
-            ("left", "#20252c"),
+            ("left", "#000000"),
             ("center", "#303741"),
-            ("right", "#20252c")
+            ("right", "#000000")
         ];
 
         foreach ((string key, string background) in panels)

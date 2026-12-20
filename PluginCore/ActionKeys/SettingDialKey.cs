@@ -108,11 +108,11 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
         return new JObject
         {
             ["left"] = RenderPanel(feedback.Left, LeftRightPanelWidth, leftStyle.TextColor,
-                leftStyle.BackgroundColor ?? "#20252c", commonFontSize),
+                leftStyle.BackgroundColor ?? "#000000", commonFontSize),
             ["center"] = RenderPanel(feedback.Center, CenterPanelWidth, centerStyle.TextColor,
                 centerStyle.BackgroundColor ?? "#303741", commonFontSize),
             ["right"] = RenderPanel(feedback.Right, LeftRightPanelWidth, rightStyle.TextColor,
-                rightStyle.BackgroundColor ?? "#20252c", commonFontSize)
+                rightStyle.BackgroundColor ?? "#000000", commonFontSize)
         };
 
         void AddFontSample(string text, int width) => fontSamples.Add((text, width, TouchPanelHeight));

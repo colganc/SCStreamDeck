@@ -15,6 +15,12 @@ Notes:
 
 ---
 
+## v1.14.14.0 - Patch Release
+
+### Bug Fixes
+
+- **Settings Dial panel sizing and backgrounds**: size text from the current values of settings the dial can cycle through, and use the Smart Key black background for the default left and right panels.
+
 ## v1.14.13.0 - Patch Release
 
 ### Bug Fixes
