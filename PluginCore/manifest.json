@@ -94,16 +94,12 @@
     },
     {
       "Icon": "Images/icon",
-      "Name": "Settings Dial",
+      "Name": "Settings",
       "Controllers": [
         "Encoder"
       ],
       "Encoder": {
-        "layout": "SettingDialLayout.json",
-        "TriggerDescription": {
-          "Push": "Select next setting",
-          "Rotate": "Adjust selected setting"
-        }
+        "layout": "SettingDialLayout.json"
       },
       "States": [
         {
@@ -113,7 +109,7 @@
         }
       ],
       "SupportedInMultiActions": false,
-      "Tooltip": "Shows the selected setting and value with left/right turn effects; rotate to adjust and press to select the next setting",
+      "Tooltip": "Settings",
       "UUID": "com.jarex985.scstreamdeck.settingdial",
       "PropertyInspectorPath": "PropertyInspector/Keys/Setting.html"
     },
@@ -185,7 +181,7 @@
   "Description": "Plugin that provides bindable actions for Star Citizen via Stream Deck.\nThis Plugin is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®,Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.",
   "Icon": "Images/pluginIcon",
   "URL": "https://github.com/Jarex985/SCStreamDeck",
-  "Version": "1.14.8.0",
+  "Version": "1.14.9.0",
   "CodePath": "com.jarex985.scstreamdeck.exe",
   "Category": "Star Citizen Stream Deck",
   "CategoryIcon": "Images/categoryIcon",

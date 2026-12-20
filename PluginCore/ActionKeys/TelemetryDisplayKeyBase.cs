@@ -54,6 +54,8 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     private readonly Timer _flashTimer;
     private readonly TelemetryRuleTransitionTracker _transitions = new();
 
+    protected ITelemetryKeyEvaluator KeyEvaluator => _evaluator;
+
     [ExcludeFromCodeCoverage]
     protected TelemetryDisplayKeyBase(SDConnection connection, InitialPayload payload, ITelemetryKeyEvaluator evaluator)
         : base(connection, payload)

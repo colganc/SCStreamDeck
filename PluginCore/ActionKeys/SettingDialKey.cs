@@ -15,8 +15,6 @@ namespace SCStreamDeck.ActionKeys;
 [PluginActionId("com.jarex985.scstreamdeck.settingdial")]
 public sealed class SettingDialKey : TelemetryDisplayKeyBase
 {
-    private readonly LiveSettingEvaluator _evaluator;
-
     public SettingDialKey(SDConnection connection, InitialPayload payload) : this(connection, payload, CreateEvaluator())
     {
     }
@@ -24,14 +22,15 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
     private SettingDialKey(SDConnection connection, InitialPayload payload, LiveSettingEvaluator evaluator)
         : base(connection, payload, evaluator)
     {
-        _evaluator = evaluator;
     }
+
+    private LiveSettingEvaluator DialEvaluator => (LiveSettingEvaluator)KeyEvaluator;
 
     public override void DialRotate(DialRotatePayload payload)
     {
         try
         {
-            _evaluator.OnDialRotated(payload.Ticks);
+            DialEvaluator.OnDialRotated(payload.Ticks);
         }
         catch (Exception ex)
         {
@@ -53,7 +52,7 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
     {
         try
         {
-            LiveSettingDialFeedback feedback = _evaluator.DialFeedback;
+            LiveSettingDialFeedback feedback = DialEvaluator.DialFeedback;
             await Connection.SetFeedbackAsync(new Dictionary<string, string>
             {
                 ["left"] = feedback.Left,
@@ -71,7 +70,7 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
     {
         get
         {
-            LiveSettingDialFeedback feedback = _evaluator.DialFeedback;
+            LiveSettingDialFeedback feedback = DialEvaluator.DialFeedback;
             return $"{feedback.Left}|{feedback.Center}|{feedback.Right}";
         }
     }

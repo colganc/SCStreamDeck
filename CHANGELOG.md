@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.9.0 - Patch Release
+
+### Bug Fixes
+
+- **Settings Dial templates reach the touch display**: initialize the template feedback from the evaluator before the dial's first render. The Stream Deck action descriptor is simply **Settings**.
+
+---
+
 ## v1.14.8.0 - Patch Release
 
 ### Features / Improvements
