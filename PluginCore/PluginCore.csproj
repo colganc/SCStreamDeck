@@ -87,6 +87,9 @@
     <Content Include="SettingDialLayout.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Include="SmartDialLayout.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="PropertyInspector\**\*.*" Exclude="PropertyInspector\**\src\**\*.*">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>

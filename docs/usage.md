@@ -101,6 +101,15 @@ Use the three `Setting` keys or the `Settings Dial` to change values while flyin
 5. **Sets**: you can have any number of sets of Setting keys or dials, for example one for flying and one for the ship's systems. Give the three keys or dial of a set (and only those) the same name in the **Set** field of their Property Inspector; actions without a name form the default set. Every set has its own selection, so `Setting Select` or `Settings Dial` of one set does not change what the actions of another set adjust. On the `Setting Select` key or `Settings Dial` of a set, the **Settings** checkboxes choose which settings the set cycles through (all by default; at least one stays checked). Names are not case sensitive.
 6. Rules, images, colors, flash, sounds and **format templates** work as on `Smart Key`. On the Settings Dial, active-rule colors apply to all three touch-display panels by default; each panel can independently choose a shared format template to override its text and background colors. The key face continues to use the active rule's format. Rules can test `Settings › ...` (for example to turn a key red at the lowest value) and `Selected setting` (of the key's own set). Texts can use `{value}` (with unit), `{name}`, `{change}`, `{step}`, `{unit}`, `{label}` and `{value:attribute.path}`; the defaults are `{label}\n{value}` (Select) and `{change}` (Decrease and Increase).
 
+## Smart Dial
+
+The **Smart Dial** turns a Stream Deck+ dial into three independent Smart Keys. Drag it onto a dial, then choose **Left**, **Center** or **Right** in its Property Inspector to configure that panel's telemetry attribute, rules, appearance and actions. Each panel supports the same rule conditions, images, colors, format templates, flash, sounds, flags and press actions as Smart Key.
+
+- Tap a panel to run its active rule's actions.
+- Rotate left or right to run the left or right panel's active rule actions once per encoder tick.
+- Press the dial to run the center panel's active rule actions. A dial press can hold a keyboard binding until the dial is released; panel taps and encoder rotations send a short press.
+- Each panel's rules and appearance are independent. The dial key face follows the Center panel.
+
 ## Deceleration Key
 
 Use `Deceleration` to see how far you will still travel, and how long it will take, until a value reaches zero while it is dropping. For the ship's speed in m/s the cumulative units are meters, so the key answers "how much distance do I need to stop?".

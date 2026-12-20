@@ -94,6 +94,27 @@
     },
     {
       "Icon": "Images/icon",
+      "Name": "Smart Dial",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "SmartDialLayout.json"
+      },
+      "States": [
+        {
+          "Image": "PropertyInspector/svg/key",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Three independent Smart Keys on a Stream Deck+ dial; panel taps and matching dial controls run each panel's active rule actions",
+      "UUID": "com.jarex985.scstreamdeck.smartdial",
+      "PropertyInspectorPath": "PropertyInspector/Keys/SmartDial.html"
+    },
+    {
+      "Icon": "Images/icon",
       "Name": "Settings",
       "Controllers": [
         "Encoder"
@@ -181,7 +202,7 @@
   "Description": "Plugin that provides bindable actions for Star Citizen via Stream Deck.\nThis Plugin is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®,Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.",
   "Icon": "Images/pluginIcon",
   "URL": "https://github.com/Jarex985/SCStreamDeck",
-  "Version": "1.14.14.0",
+  "Version": "1.15.0.0",
   "CodePath": "com.jarex985.scstreamdeck.exe",
   "Category": "Star Citizen Stream Deck",
   "CategoryIcon": "Images/categoryIcon",

@@ -123,12 +123,36 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         await HandlePressAsync("key").ConfigureAwait(false);
     }
 
-    protected async Task HandlePressAsync(string controlName)
+    protected Task HandlePressAsync(string controlName) =>
+        HandlePressCoreAsync(controlName, null, null, false);
+
+    protected Task HandlePanelPressAsync(
+        string controlName, SmartDialPanelEvaluation panel, bool tap)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        return HandlePressCoreAsync(controlName, panel, panel.Settings, tap);
+    }
+
+    private async Task HandlePressCoreAsync(
+        string controlName, SmartDialPanelEvaluation? panel, TelemetryDisplaySettings? panelSettings, bool tap)
     {
         try
         {
-            // The rule that was active when the control was pressed decides what runs, even if the press changes it.
-            (TelemetryRuleMatch match, _, bool disabled, TelemetryRule? pressRule) = EvaluateCurrent();
+            TelemetryRuleMatch match;
+            bool disabled;
+            TelemetryRule? pressRule;
+            if (panel is { } selectedPanel)
+            {
+                match = selectedPanel.Evaluation.Match;
+                disabled = selectedPanel.Evaluation.Disabled;
+                pressRule = selectedPanel.Evaluation.PressRule;
+            }
+            else
+            {
+                // The rule that was active when the control was pressed decides what runs, even if the press changes it.
+                (match, _, disabled, pressRule) = EvaluateCurrent();
+            }
+
             if (disabled)
             {
                 Log.Info($"{GetType().Name}: {controlName} pressed but the action is disabled, nothing runs");
@@ -136,7 +160,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             }
 
             bool handled = false;
-            if (_evaluator is ITelemetryKeyPressHandler pressHandler)
+            if (panel == null && _evaluator is ITelemetryKeyPressHandler pressHandler)
             {
                 pressHandler.OnKeyPressed();
                 PlayClickSoundIfConfigured();
@@ -150,13 +174,22 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
             IReadOnlyList<TelemetryPressAction> actions = (pressRule ?? match.Rule).GetPressActions();
             TelemetryDisplaySettings display;
-            lock (_gate)
+            if (panelSettings != null)
             {
-                display = _display;
+                display = panelSettings;
+            }
+            else
+            {
+                lock (_gate)
+                {
+                    display = _display;
+                }
             }
 
             // A Smart Key that reads no attribute does not wait for telemetry.
-            bool needsData = _evaluator is not RuleKeyEvaluator || TelemetryRuleEvaluator.ReadsTelemetry(display);
+            bool needsData = panel != null
+                ? TelemetryRuleEvaluator.ReadsTelemetry(display)
+                : _evaluator is not RuleKeyEvaluator || TelemetryRuleEvaluator.ReadsTelemetry(display);
             if (!match.HasData && needsData)
             {
                 // Without telemetry local actions and the standalone game-action RPC still work.
@@ -172,6 +205,12 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             if (!handled)
             {
                 PlayClickSoundIfConfigured();
+            }
+
+            if (tap)
+            {
+                await RunSequenceAsync(actions).ConfigureAwait(false);
+                return;
             }
 
             if (actions.All(a => a is { DelayMs: null or <= 0, IsLocalAction: false, IsGameAction: false }))
@@ -238,7 +277,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
 
     // The sequence was chosen when the key was pressed: actions change telemetry, which may switch the active rule
     // mid-way. Presses during a running sequence are ignored so toggles cannot interleave.
-    private async Task RunSequenceAsync(IReadOnlyList<TelemetryPressAction> actions)
+    protected async Task RunSequenceAsync(IReadOnlyList<TelemetryPressAction> actions)
     {
         if (Interlocked.CompareExchange(ref _sequenceRunning, 1, 0) != 0)
         {
@@ -256,7 +295,7 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
         }
     }
 
-    private async Task RunActionsAsync(IReadOnlyList<TelemetryPressAction> actions)
+    protected async Task RunActionsAsync(IReadOnlyList<TelemetryPressAction> actions)
     {
         try
         {
@@ -457,11 +496,12 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
             LineColors: evaluation.LineColors), evaluation.Disabled, evaluation.PressRule);
     }
 
-    private void Refresh(bool force)
+    protected void Refresh(bool force)
     {
         try
         {
             (TelemetryRuleMatch match, TelemetryRenderModel model, bool disabled, _) = EvaluateCurrent();
+            OnAdditionalEvaluation();
 
             string? sound = _transitions.OnEvaluated(match, out bool entered);
             if (sound != null && _liveSettings.SoundsEnabled)
@@ -572,6 +612,14 @@ public abstract class TelemetryDisplayKeyBase : SCActionBase
     protected virtual Task SendAdditionalFeedbackAsync(TelemetryRenderModel model) => Task.CompletedTask;
 
     protected virtual string AdditionalFeedbackCacheKey => string.Empty;
+
+    protected virtual void OnAdditionalEvaluation()
+    {
+    }
+
+    protected bool SoundsEnabled => _liveSettings.SoundsEnabled;
+
+    protected bool ApplyRuleFlags(TelemetryRule rule) => _flags.Apply(rule.SetFlags);
 
     private async Task ExecuteAsync(string function, bool isKeyDown)
     {

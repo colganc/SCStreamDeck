@@ -282,6 +282,9 @@ public sealed class TelemetryDisplaySettings
     /// <summary>Evaluated in order; the first matching rule wins.</summary>
     [JsonProperty("rules")] public List<TelemetryRule> Rules { get; set; } = [];
 
+    [JsonProperty("smartDialPanels", NullValueHandling = NullValueHandling.Ignore)]
+    public SmartDialPanels? SmartDialPanels { get; set; }
+
     /// <summary>Used when no rule matches (and while there is no data).</summary>
     [JsonProperty("defaultRule")] public TelemetryRule DefaultRule { get; set; } = new();
 
@@ -333,4 +336,13 @@ public sealed class TelemetryDisplaySettings
     public const int DefaultAlertSeconds = 30;
     public const int MinAlertSeconds = 1;
     public const int MaxAlertSeconds = 600;
+}
+
+public sealed class SmartDialPanels
+{
+    [JsonProperty("left")] public TelemetryDisplaySettings Left { get; set; } = new();
+
+    [JsonProperty("center")] public TelemetryDisplaySettings Center { get; set; } = new();
+
+    [JsonProperty("right")] public TelemetryDisplaySettings Right { get; set; } = new();
 }

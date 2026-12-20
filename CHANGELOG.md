@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.15.0.0 - Feature Preview
+
+### Features / Improvements
+
+- **Smart Dial**: add a Stream Deck+ dial with three independent Smart Key panels; panel taps, matching encoder turns and dial presses run the active panel's actions.
+
+---
+
 ## v1.14.14.0 - Patch Release
 
 ### Bug Fixes

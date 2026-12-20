@@ -97,6 +97,42 @@ public sealed class TelemetryKeyRenderer : IDisposable
         return canvas;
     }
 
+    public Bitmap RenderPanel(TelemetryRenderModel model, int width, int height, float? fontSize = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+
+        Bitmap canvas = new(width, height);
+        using Graphics g = Graphics.FromImage(canvas);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
+        bool hideText = model.Hidden && model.FlashTarget is TelemetryFlashTarget.Text or TelemetryFlashTarget.Everything;
+        bool hideBackground = model.Hidden &&
+                              model.FlashTarget is TelemetryFlashTarget.BackgroundAndImage
+                                  or TelemetryFlashTarget.Everything;
+
+        g.Clear(hideBackground ? s_defaultBackground : ParseColor(model.BackgroundColor) ?? s_defaultBackground);
+
+        Bitmap? image = LoadImage(model.ImagePath);
+        if (image != null && !hideBackground)
+        {
+            DrawCover(g, image, width, height);
+        }
+
+        if (!hideText)
+        {
+            string normalizedText = model.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+            DrawText(g, normalizedText, ParseColor(model.TextColor) ?? Color.White, image != null, model.LineColors,
+                width, height, fontSize);
+        }
+
+        return canvas;
+    }
+
     public static float GetCommonTextPanelFontSize(IEnumerable<(string Text, int Width, int Height)> samples)
     {
         ArgumentNullException.ThrowIfNull(samples);
@@ -227,10 +263,15 @@ public sealed class TelemetryKeyRenderer : IDisposable
 
     private static void DrawCover(Graphics g, Image image)
     {
-        float scale = Math.Max((float)Size / image.Width, (float)Size / image.Height);
-        float width = image.Width * scale;
-        float height = image.Height * scale;
-        g.DrawImage(image, (Size - width) / 2f, (Size - height) / 2f, width, height);
+        DrawCover(g, image, Size, Size);
+    }
+
+    private static void DrawCover(Graphics g, Image image, int width, int height)
+    {
+        float scale = Math.Max((float)width / image.Width, (float)height / image.Height);
+        float scaledWidth = image.Width * scale;
+        float scaledHeight = image.Height * scale;
+        g.DrawImage(image, (width - scaledWidth) / 2f, (height - scaledHeight) / 2f, scaledWidth, scaledHeight);
     }
 
     private static void DrawText(Graphics g, string text, Color color, bool overImage,

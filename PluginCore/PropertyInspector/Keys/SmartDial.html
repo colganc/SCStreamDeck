@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Star Citizen Stream Deck Plugin PI - Smart Dial</title>
+  <link href="../css/base.css" rel="stylesheet">
+  <link id="pi-theme-styles" rel="stylesheet">
+  <script src="../js/sc-preload.js"></script>
+  <script defer src="../js/sdpi-components.js"></script>
+  <script defer src="../js/sc-components.js"></script>
+  <script>
+    globalThis.SCPI_TELEMETRY_ADVANCED = true;
+    globalThis.SCPI_TELEMETRY_SMART_DIAL = true;
+  </script>
+  <script defer src="../js/pi-telemetry-display.js"></script>
+</head>
+<body>
+<div class="pi-container">
+  <div class="pi-panel">
+    <div class="pi-section">
+      <div class="pi-page-title">Three Smart Keys</div>
+      <div class="pi-telemetry-note">
+        Configure each touch panel independently. Tapping a panel runs its active rule's actions; left/right dial
+        rotation runs the corresponding panel's actions, and pressing the dial runs the center panel's actions.
+      </div>
+      <div class="pi-button-row" role="tablist">
+        <button aria-selected="false" class="pi-button" data-smartdial-panel="left" role="tab" type="button">Left</button>
+        <button aria-selected="true" class="pi-button pi-button--active" data-smartdial-panel="center" role="tab" type="button">Center</button>
+        <button aria-selected="false" class="pi-button" data-smartdial-panel="right" role="tab" type="button">Right</button>
+      </div>
+    </div>
+
+    <div class="pi-section">
+      <div class="pi-dropdown" data-placeholder="Display attribute (optional): search..." id="fieldDropdown"></div>
+      <div class="pi-picker-row">
+        <div class="pi-content-box" id="fieldCurrent" style="flex:1">No attribute selected</div>
+        <button class="file-picker-clear" disabled id="fieldClear" title="Clear display attribute" type="button">X</button>
+      </div>
+      <div class="pi-telemetry-note">
+        The display attribute is optional and only feeds {value} and {label} in rule texts. Rules can test several attributes.
+      </div>
+      <div class="pi-picker-grid">
+        <div class="pi-picker-row">
+          <div class="pi-picker-label" title="Replaces {label}. Empty uses the attribute name.">Label</div>
+          <div class="pi-dropdown">
+            <div class="pi-dropdown__input-row">
+              <div class="pi-dropdown__input-wrapper">
+                <input aria-label="Label" id="labelInput" placeholder="Attribute name" type="text">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pi-picker-row">
+          <div class="pi-picker-label" title="Decimal places for numbers. Empty = automatic.">Decimals</div>
+          <div class="pi-dropdown">
+            <div class="pi-dropdown__input-row">
+              <div class="pi-dropdown__input-wrapper">
+                <input aria-label="Decimals" id="decimalsInput" max="4" min="0" placeholder="auto" step="1" type="number">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pi-picker-row">
+          <div class="pi-picker-label" title="Shorten big numbers with k, m and b.">Abbreviate</div>
+          <label style="display:inline-flex;align-items:center;gap:4px;">
+            <input aria-label="Abbreviate" id="abbreviateInput" type="checkbox">
+            <span>k / m / b</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="pi-section">
+      <div class="pi-telemetry-note">Format templates (colors, image, flash) and flags are shared from the Config key.</div>
+    </div>
+
+    <div class="pi-section">
+      <div class="pi-page-title">Rules (first match wins)</div>
+      <div id="rulesList"></div>
+      <div class="pi-button-row">
+        <button class="pi-button" id="addRule" type="button">Add rule</button>
+      </div>
+    </div>
+
+    <div class="pi-section">
+      <div id="defaultRule"></div>
+      <div class="pi-telemetry-note">The default appearance and actions apply when no rule matches. Rule actions also run from the corresponding dial interaction.</div>
+    </div>
+
+    <div class="pi-section audio-file-section">
+      <div class="pi-picker-row">
+        <div class="pi-picker-label" title="Played when an action runs.">Press sound</div>
+        <div class="pi-file-picker"
+             data-accept=".wav,.mp3"
+             data-clear-title="Clear audio file"
+             data-placeholder="No file selected"
+             data-select-title="Select audio file"
+             id="audioFilePicker"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

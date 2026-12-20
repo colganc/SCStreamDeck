@@ -21,6 +21,8 @@
   // Setting pages (select / decrease / increase): no attribute picker; rules can test the settings (set by Setting.html).
   const SETTING = globalThis.SCPI_TELEMETRY_SETTING === true;
 
+  const SMART_DIAL = globalThis.SCPI_TELEMETRY_SMART_DIAL === true;
+
   // #region State
 
   const VJOY_AXES = [['x', 'X'], ['y', 'Y'], ['z', 'Z'], ['rx', 'Rx'], ['ry', 'Ry'], ['rz', 'Rz'], ['slider', 'Slider'], ['dial', 'Dial']];
@@ -46,6 +48,12 @@
     savedRule: {op: 'always'},
     discardedRule: {op: 'always'}
   };
+
+  let activeSmartDialPanel = 'center';
+  let smartDialPanels = {left: {}, center: {}, right: {}};
+  let smartDialPanelsLoaded = false;
+  let smartDialLoadersReady = false;
+  const smartDialLoaders = {};
 
   // Travel and Distance pages: the looks of the states, shown unless an Unavailable rule matches. They keep press actions.
   const TRAVEL_LOOKS = DISTANCE ? [
@@ -133,6 +141,11 @@
   // #region Settings
 
   function useSetting(key, onLoaded) {
+    if (SMART_DIAL) {
+      smartDialLoaders[key] = onLoaded;
+      return;
+    }
+
     const [get, set] = globalThis.SDPIComponents.useSettings(key);
     setters[key] = set;
     Promise.resolve(get()).then((value) => onLoaded(value)).catch(() => {
@@ -142,7 +155,27 @@
   function save(key, value) {
     // Always hand over a copy: the SDPI store ignores writes of the same object reference.
     const copy = value === undefined || value === null ? null : JSON.parse(JSON.stringify(value));
+    if (SMART_DIAL) {
+      smartDialPanels[activeSmartDialPanel][key] = copy;
+      setters.smartDialPanels?.(JSON.parse(JSON.stringify(smartDialPanels)));
+      return;
+    }
+
     setters[key]?.(copy);
+  }
+
+  function loadSmartDialPanel() {
+    if (!SMART_DIAL || !smartDialPanelsLoaded || !smartDialLoadersReady) {
+      return;
+    }
+
+    const panel = smartDialPanels[activeSmartDialPanel] || {};
+    Object.entries(smartDialLoaders).forEach(([key, onLoaded]) => onLoaded(panel[key]));
+    document.querySelectorAll('[data-smartdial-panel]').forEach((button) => {
+      const selected = button.dataset.smartdialPanel === activeSmartDialPanel;
+      button.setAttribute('aria-selected', String(selected));
+      button.classList.toggle('pi-button--active', selected);
+    });
   }
 
   function saveRules() {
@@ -1117,6 +1150,31 @@
 
   // #region Startup
 
+  if (SMART_DIAL) {
+    const [get, set] = globalThis.SDPIComponents.useSettings('smartDialPanels');
+    setters.smartDialPanels = set;
+    Promise.resolve(get()).then((value) => {
+      const panels = value && typeof value === 'object' ? value : {};
+      smartDialPanels = {
+        left: panels.left && typeof panels.left === 'object' ? panels.left : {},
+        center: panels.center && typeof panels.center === 'object' ? panels.center : {},
+        right: panels.right && typeof panels.right === 'object' ? panels.right : {}
+      };
+      smartDialPanelsLoaded = true;
+      loadSmartDialPanel();
+    }).catch(() => {
+      smartDialPanelsLoaded = true;
+      loadSmartDialPanel();
+    });
+
+    document.querySelectorAll('[data-smartdial-panel]').forEach((button) => {
+      button.addEventListener('click', () => {
+        activeSmartDialPanel = button.dataset.smartdialPanel || 'center';
+        loadSmartDialPanel();
+      });
+    });
+  }
+
   useSetting('fieldPath', (v) => {
     state.fieldPath = typeof v === 'string' ? v : '';
     refreshFieldSummary();
@@ -1203,6 +1261,11 @@
         renderRules();
       });
     });
+  }
+
+  if (SMART_DIAL) {
+    smartDialLoadersReady = true;
+    loadSmartDialPanel();
   }
 
   SCPI?.ui?.filePicker?.createFilePicker?.({

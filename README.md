@@ -48,6 +48,7 @@ Report bugs / feature requests: https://github.com/Jarex985/SCStreamDeck/issues
 ## Current Features
 
 - **Smart Key**: A key with rules that combine telemetry attributes and flags to drive text, images, sounds and press actions, using either keyboard bindings or the game's telemetry action API.
+- **Smart Dial**: Three independently configured Smart Keys on a Stream Deck+ dial; tap the touch panels or use matching dial controls to run their active actions.
 - **Control Panel Key**: A dedicated key for managing global plugin settings such as themes, channel selection, and installation paths.
 - **Auto-Detection of Star Citizen Installation Path**: Automatically detects the installation path of Star Citizen.
 - **Multiple Channels Support**: Supports different Star Citizen channels including LIVE, HOTFIX, PTU, and EPTU.

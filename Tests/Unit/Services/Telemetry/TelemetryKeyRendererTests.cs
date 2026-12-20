@@ -99,6 +99,26 @@ public sealed class TelemetryKeyRendererTests
     }
 
     [Fact]
+    public void RenderPanel_UsesItsPanelDimensionsAndImageAppearance()
+    {
+        string path = WriteLimeImage();
+        try
+        {
+            using TelemetryKeyRenderer renderer = new();
+
+            using Bitmap panel = renderer.RenderPanel(new TelemetryRenderModel("", path, null, "#FF0000"), 61, 100);
+
+            panel.Width.Should().Be(61);
+            panel.Height.Should().Be(100);
+            panel.GetPixel(30, 50).ToArgb().Should().Be(Color.Lime.ToArgb());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Render_HiddenEverything_DrawsOnlyBlack()
     {
         string path = WriteLimeImage();
