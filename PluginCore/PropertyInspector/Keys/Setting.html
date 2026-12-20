@@ -147,6 +147,18 @@
       font-size: var(--font-size-sm);
       margin-top: var(--space-sm);
     }
+
+    .pi-dial-template {
+      flex: 1;
+      min-height: 48px;
+      padding: var(--space-sm);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: var(--color-bg-elevated);
+      color: var(--color-text-primary);
+      font: inherit;
+      resize: vertical;
+    }
   </style>
   <script src="../js/sc-preload.js"></script>
   <script defer src="../js/sdpi-components.js"></script>
@@ -199,6 +211,29 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pi-section">
+      <div class="pi-page-title">Settings Dial box templates</div>
+      <div class="pi-telemetry-note">
+        Configure these on the <b>Settings Dial</b>; they affect its touch display only. Tokens: <code>{label}</code>, <code>{name}</code>,
+        <code>{value}</code>, <code>{step}</code>, <code>{unit}</code>, <code>{decrease}</code>, <code>{increase}</code>,
+        and <code>{value:attribute.path}</code>. Use <code>\n</code> for a new line. Leave a box blank to use its default.
+      </div>
+      <div class="pi-picker-grid">
+        <div class="pi-picker-row">
+          <div class="pi-picker-label">Left turn</div>
+          <textarea aria-label="Left turn template" class="pi-dial-template" id="dialLeftTemplateInput" placeholder="LEFT\n{decrease}"></textarea>
+        </div>
+        <div class="pi-picker-row">
+          <div class="pi-picker-label">Center</div>
+          <textarea aria-label="Center template" class="pi-dial-template" id="dialCenterTemplateInput" placeholder="{label}\n{value}"></textarea>
+        </div>
+        <div class="pi-picker-row">
+          <div class="pi-picker-label">Right turn</div>
+          <textarea aria-label="Right turn template" class="pi-dial-template" id="dialRightTemplateInput" placeholder="RIGHT\n{increase}"></textarea>
         </div>
       </div>
     </div>

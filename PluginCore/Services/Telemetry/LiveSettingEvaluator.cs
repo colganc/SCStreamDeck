@@ -13,8 +13,7 @@ public enum LiveSettingAction
     Increase
 }
 
-public sealed record LiveSettingDialFeedback(
-    string SettingLabel, string Value, string Decrease, string Increase);
+public sealed record LiveSettingDialFeedback(string Left, string Center, string Right);
 
 /// <summary>
 ///     Setting keys: the Selector key shows the setting that is currently selected and its value, and pressing it
@@ -36,7 +35,7 @@ public sealed class LiveSettingEvaluator(
     : ITelemetryKeyEvaluator, ITelemetryKeyPressHandler
 {
     private volatile string _set = string.Empty;
-    private LiveSettingDialFeedback _dialFeedback = new(string.Empty, string.Empty, string.Empty, string.Empty);
+    private LiveSettingDialFeedback _dialFeedback = new(string.Empty, string.Empty, string.Empty);
 
     private LiveSettingsService Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
 
@@ -150,14 +149,23 @@ public sealed class LiveSettingEvaluator(
         Dictionary<string, string> tokens = new(StringComparer.OrdinalIgnoreCase)
         {
             ["name"] = selected.Name, ["step"] = stepText, ["unit"] = selected.Unit,
-            ["change"] = action == LiveSettingAction.Select ? string.Empty : selected.Change(action == LiveSettingAction.Increase)
+            ["change"] = action == LiveSettingAction.Select ? string.Empty : selected.Change(action == LiveSettingAction.Increase),
+            ["decrease"] = selected.Change(false), ["increase"] = selected.Change(true)
         };
         string text = TelemetryTextFormatter.Apply(
             template, label, valueText,
             path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate), tokens);
 
+        string FormatDialTemplate(string? dialTemplate, string defaultTemplate) =>
+            TelemetryTextFormatter.Apply(
+                string.IsNullOrEmpty(dialTemplate) ? defaultTemplate : dialTemplate,
+                label, valueText,
+                path => TelemetryTextFormatter.FormatValue(Resolve(path), display.Decimals, display.Abbreviate), tokens);
+
         Volatile.Write(ref _dialFeedback, new LiveSettingDialFeedback(
-            label, valueText, selected.Change(false), selected.Change(true)));
+            FormatDialTemplate(display.DialLeftTemplate, TelemetryDisplaySettings.DefaultDialLeftTemplate),
+            FormatDialTemplate(display.DialCenterTemplate, TelemetryDisplaySettings.DefaultDialCenterTemplate),
+            FormatDialTemplate(display.DialRightTemplate, TelemetryDisplaySettings.DefaultDialRightTemplate)));
 
         return new TelemetryEvaluation(match, text);
     }

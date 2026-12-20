@@ -14,24 +14,13 @@
       "alignment": "center"
     },
     {
-      "key": "setting",
+      "key": "center",
       "type": "text",
-      "rect": [63, 0, 74, 42],
+      "rect": [63, 0, 74, 100],
       "background": "#303741",
       "font": {
-        "size": 14,
+        "size": 16,
         "weight": 600
-      },
-      "alignment": "center"
-    },
-    {
-      "key": "value",
-      "type": "text",
-      "rect": [63, 42, 74, 58],
-      "background": "#303741",
-      "font": {
-        "size": 20,
-        "weight": 700
       },
       "alignment": "center"
     },

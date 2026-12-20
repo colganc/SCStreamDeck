@@ -56,10 +56,9 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
             LiveSettingDialFeedback feedback = _evaluator.DialFeedback;
             await Connection.SetFeedbackAsync(new Dictionary<string, string>
             {
-                ["left"] = $"LEFT\n{feedback.Decrease}",
-                ["setting"] = feedback.SettingLabel,
-                ["value"] = feedback.Value,
-                ["right"] = $"RIGHT\n{feedback.Increase}"
+                ["left"] = feedback.Left,
+                ["center"] = feedback.Center,
+                ["right"] = feedback.Right
             }).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -73,7 +72,7 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
         get
         {
             LiveSettingDialFeedback feedback = _evaluator.DialFeedback;
-            return $"{feedback.SettingLabel}|{feedback.Value}|{feedback.Decrease}|{feedback.Increase}";
+            return $"{feedback.Left}|{feedback.Center}|{feedback.Right}";
         }
     }
 

@@ -337,21 +337,40 @@ public sealed class LiveSettingsTests : IDisposable
         };
 
         Evaluate(evaluator, display);
-        evaluator.DialFeedback.Should().Be(new LiveSettingDialFeedback("RADAR", "10 s", "-1 s", "+1 s"));
+        evaluator.DialFeedback.Should().Be(new LiveSettingDialFeedback("LEFT\n-1 s", "RADAR\n10 s", "RIGHT\n+1 s"));
         evaluator.OnDialRotated(2);
         service.CutoffSeconds.Should().Be(12);
         evaluator.OnDialRotated(-1);
         service.CutoffSeconds.Should().Be(11);
         Evaluate(evaluator, display);
-        evaluator.DialFeedback.Value.Should().Be("11 s");
+        evaluator.DialFeedback.Center.Should().Be("RADAR\n11 s");
 
         evaluator.OnKeyPressed();
         service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.HydrogenId);
         Evaluate(evaluator, display);
-        evaluator.DialFeedback.Should().Be(new LiveSettingDialFeedback("H-FUEL", "25%", "-5%", "+5%"));
+        evaluator.DialFeedback.Should().Be(new LiveSettingDialFeedback("LEFT\n-5%", "H-FUEL\n25%", "RIGHT\n+5%"));
         evaluator.OnDialRotated(-2);
         service.HydrogenLevel.Should().Be(15);
         service.SelectedFor("flight").Id.Should().Be(LiveSettingsService.HydrogenId);
+    }
+
+    [Fact]
+    public void DialFeedback_UsesConfiguredBoxTemplatesAndSettingTokens()
+    {
+        LiveSettingsService service = NewService();
+        LiveSettingEvaluator evaluator = new(service, LiveSettingAction.Select);
+        TelemetryDisplaySettings display = new()
+        {
+            Label = "Fuel",
+            DialLeftTemplate = "Down {decrease}",
+            DialCenterTemplate = "{label}\\n{name}: {value}",
+            DialRightTemplate = "{increase} up"
+        };
+
+        Evaluate(evaluator, display);
+
+        evaluator.DialFeedback.Should().Be(new LiveSettingDialFeedback(
+            "Down -1 s", "Fuel\nRADAR: 10 s", "+1 s up"));
     }
 
     [Fact]

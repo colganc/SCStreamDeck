@@ -244,6 +244,10 @@ public sealed class TelemetryDecelerationSettings
 
 public sealed class TelemetryDisplaySettings
 {
+    public const string DefaultDialLeftTemplate = "LEFT\\n{decrease}";
+    public const string DefaultDialCenterTemplate = "{label}\\n{value}";
+    public const string DefaultDialRightTemplate = "RIGHT\\n{increase}";
+
     [JsonProperty("fieldPath")] public string? FieldPath { get; set; }
 
     /// <summary>Deceleration key only.</summary>
@@ -257,6 +261,12 @@ public sealed class TelemetryDisplaySettings
 
     /// <summary>Setting Select key only: the ids of the settings its set cycles through. Empty = all of them.</summary>
     [JsonProperty("settingIds")] public List<string>? SettingIds { get; set; }
+
+    [JsonProperty("dialLeftTemplate")] public string? DialLeftTemplate { get; set; }
+
+    [JsonProperty("dialCenterTemplate")] public string? DialCenterTemplate { get; set; }
+
+    [JsonProperty("dialRightTemplate")] public string? DialRightTemplate { get; set; }
 
     [JsonProperty("decimals")] public int? Decimals { get; set; }
 

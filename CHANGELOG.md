@@ -15,6 +15,14 @@ Notes:
 
 ---
 
+## v1.14.8.0 - Patch Release
+
+### Features / Improvements
+
+- **Settings Dial box templates**: customize the left-turn, selected-setting/value, and right-turn text independently in the dial's Property Inspector. Templates support setting tokens and line breaks.
+
+---
+
 ## v1.14.7.0 - Patch Release
 
 ### Features / Improvements

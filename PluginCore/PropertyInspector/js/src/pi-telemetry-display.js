@@ -257,10 +257,19 @@
   ];
   const setNameInput = document.getElementById('setNameInput');
   const settingChecks = document.getElementById('settingChecks');
+  const dialTemplateInputs = [
+    ['dialLeftTemplate', document.getElementById('dialLeftTemplateInput'), 'LEFT\\n{decrease}'],
+    ['dialCenterTemplate', document.getElementById('dialCenterTemplateInput'), '{label}\\n{value}'],
+    ['dialRightTemplate', document.getElementById('dialRightTemplateInput'), 'RIGHT\\n{increase}']
+  ];
   let settingIds = null;
 
   setNameInput?.addEventListener('input', () => {
     save('setName', setNameInput.value.trim() || null);
+  });
+
+  dialTemplateInputs.forEach(([key, input]) => {
+    input?.addEventListener('input', () => save(key, input.value || null));
   });
 
   function renderSettingChecks() {
@@ -1111,6 +1120,13 @@
     useSetting('settingIds', (v) => {
       settingIds = Array.isArray(v) && v.length > 0 ? v : null;
       renderSettingChecks();
+    });
+    dialTemplateInputs.forEach(([key, input, defaultTemplate]) => {
+      useSetting(key, (v) => {
+        if (input) {
+          input.value = typeof v === 'string' ? v : defaultTemplate;
+        }
+      });
     });
   }
   useSetting('decimals', (v) => {
