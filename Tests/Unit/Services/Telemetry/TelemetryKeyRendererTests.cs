@@ -57,6 +57,21 @@ public sealed class TelemetryKeyRendererTests
     }
 
     [Fact]
+    public void RenderDialPanels_AddsBlackSeparatorsOnlyAtRequestedOuterEdges()
+    {
+        using Bitmap left = TelemetryKeyRenderer.RenderTextPanel(
+            "", 61, 100, null, "#00FF00", addLeftEdgeSeparator: true);
+        using TelemetryKeyRenderer renderer = new();
+        using Bitmap right = renderer.RenderPanel(
+            new TelemetryRenderModel("", null, null, "#00FF00"), 61, 100, addRightEdgeSeparator: true);
+
+        left.GetPixel(0, 50).ToArgb().Should().Be(Color.Black.ToArgb());
+        left.GetPixel(1, 50).ToArgb().Should().Be(Color.Lime.ToArgb());
+        right.GetPixel(59, 50).ToArgb().Should().Be(Color.Lime.ToArgb());
+        right.GetPixel(60, 50).ToArgb().Should().Be(Color.Black.ToArgb());
+    }
+
+    [Fact]
     public void GetCommonTextPanelFontSize_UsesSmallestFitAcrossPanelWidths()
     {
         float narrowFontSize = TelemetryKeyRenderer.GetCommonTextPanelFontSize([("MMMM", 61, 100)]);

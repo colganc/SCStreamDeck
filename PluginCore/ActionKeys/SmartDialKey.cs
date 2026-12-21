@@ -131,9 +131,9 @@ public sealed class SmartDialKey : TelemetryDisplayKeyBase
 
             JObject feedback = new()
             {
-                ["left"] = RenderPanel(left, 0, LeftRightPanelWidth, fontSize),
+                ["left"] = RenderPanel(left, 0, LeftRightPanelWidth, fontSize, addLeftEdgeSeparator: true),
                 ["center"] = RenderPanel(center, 1, CenterPanelWidth, fontSize),
-                ["right"] = RenderPanel(right, 2, LeftRightPanelWidth, fontSize)
+                ["right"] = RenderPanel(right, 2, LeftRightPanelWidth, fontSize, addRightEdgeSeparator: true)
             };
             await Connection.SetFeedbackAsync(feedback).ConfigureAwait(false);
         }
@@ -186,7 +186,8 @@ public sealed class SmartDialKey : TelemetryDisplayKeyBase
     }
 
     private string RenderPanel(
-        SmartDialPanelEvaluation panel, int index, int width, float fontSize)
+        SmartDialPanelEvaluation panel, int index, int width, float fontSize,
+        bool addLeftEdgeSeparator = false, bool addRightEdgeSeparator = false)
     {
         TelemetryRuleAppearance appearance = ResolveFormatTemplateAppearance(panel.Evaluation.Match.Rule.TemplateId);
         TelemetryRenderModel render = new(
@@ -198,7 +199,8 @@ public sealed class SmartDialKey : TelemetryDisplayKeyBase
             TelemetryFlash.ParseTarget(appearance.FlashTarget),
             panel.Evaluation.LineColors);
 
-        using Bitmap bitmap = _panelRenderer.RenderPanel(render, width, TouchPanelHeight, fontSize);
+        using Bitmap bitmap = _panelRenderer.RenderPanel(
+            render, width, TouchPanelHeight, fontSize, addLeftEdgeSeparator, addRightEdgeSeparator);
         return Tools.ImageToBase64(bitmap, true);
     }
 

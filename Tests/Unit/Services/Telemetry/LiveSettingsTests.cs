@@ -428,7 +428,7 @@ public sealed class LiveSettingsTests : IDisposable
 
             bitmap.Width.Should().Be(width);
             bitmap.Height.Should().Be(100);
-            bitmap.GetPixel(0, 0).ToArgb().Should().Be(ColorTranslator.FromHtml("#abcdef").ToArgb());
+            bitmap.GetPixel(1, 0).ToArgb().Should().Be(ColorTranslator.FromHtml("#abcdef").ToArgb());
         }
     }
 
@@ -455,7 +455,7 @@ public sealed class LiveSettingsTests : IDisposable
             using Bitmap bitmap = new(stream);
             Color expectedText = ColorTranslator.FromHtml(textColor);
 
-            bitmap.GetPixel(0, 0).ToArgb().Should().Be(ColorTranslator.FromHtml(backgroundColor).ToArgb());
+            bitmap.GetPixel(1, 0).ToArgb().Should().Be(ColorTranslator.FromHtml(backgroundColor).ToArgb());
             bool containsText = false;
             for (int y = 0; y < bitmap.Height && !containsText; y++)
             {

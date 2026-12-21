@@ -75,7 +75,7 @@ public sealed class TelemetryKeyRenderer : IDisposable
     }
 
     public static Bitmap RenderTextPanel(string text, int width, int height, string? textColor, string? backgroundColor,
-        float? fontSize = null)
+        float? fontSize = null, bool addLeftEdgeSeparator = false, bool addRightEdgeSeparator = false)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
@@ -94,10 +94,13 @@ public sealed class TelemetryKeyRenderer : IDisposable
 
         string normalizedText = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
         DrawText(g, normalizedText, ParseColor(textColor) ?? Color.White, false, null, width, height, fontSize);
+        DrawEdgeSeparators(g, width, height, addLeftEdgeSeparator, addRightEdgeSeparator);
         return canvas;
     }
 
-    public Bitmap RenderPanel(TelemetryRenderModel model, int width, int height, float? fontSize = null)
+    public Bitmap RenderPanel(
+        TelemetryRenderModel model, int width, int height, float? fontSize = null,
+        bool addLeftEdgeSeparator = false, bool addRightEdgeSeparator = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
@@ -130,7 +133,22 @@ public sealed class TelemetryKeyRenderer : IDisposable
                 width, height, fontSize);
         }
 
+        DrawEdgeSeparators(g, width, height, addLeftEdgeSeparator, addRightEdgeSeparator);
         return canvas;
+    }
+
+    private static void DrawEdgeSeparators(
+        Graphics g, int width, int height, bool addLeftEdgeSeparator, bool addRightEdgeSeparator)
+    {
+        if (addLeftEdgeSeparator)
+        {
+            g.FillRectangle(Brushes.Black, 0, 0, 1, height);
+        }
+
+        if (addRightEdgeSeparator)
+        {
+            g.FillRectangle(Brushes.Black, width - 1, 0, 1, height);
+        }
     }
 
     public static float GetCommonTextPanelFontSize(IEnumerable<(string Text, int Width, int Height)> samples)

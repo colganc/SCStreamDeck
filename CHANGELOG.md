@@ -23,6 +23,14 @@ Notes:
 
 ---
 
+## v1.15.2.0 - Patch Preview
+
+### Bug Fixes
+
+- **Dial touch display spacing**: add a divider between adjacent dials to match the spacing between panels within each dial.
+
+---
+
 ## v1.15.0.0 - Feature Preview
 
 ### Features / Improvements

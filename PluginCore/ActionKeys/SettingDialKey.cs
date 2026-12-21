@@ -108,11 +108,11 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
         return new JObject
         {
             ["left"] = RenderPanel(feedback.Left, LeftRightPanelWidth, leftStyle.TextColor,
-                leftStyle.BackgroundColor ?? "#000000", commonFontSize),
+                leftStyle.BackgroundColor ?? "#000000", commonFontSize, addLeftEdgeSeparator: true),
             ["center"] = RenderPanel(feedback.Center, CenterPanelWidth, centerStyle.TextColor,
                 centerStyle.BackgroundColor ?? "#303741", commonFontSize),
             ["right"] = RenderPanel(feedback.Right, LeftRightPanelWidth, rightStyle.TextColor,
-                rightStyle.BackgroundColor ?? "#000000", commonFontSize)
+                rightStyle.BackgroundColor ?? "#000000", commonFontSize, addRightEdgeSeparator: true)
         };
 
         void AddFontSample(string text, int width) => fontSamples.Add((text, width, TouchPanelHeight));
@@ -146,10 +146,13 @@ public sealed class SettingDialKey : TelemetryDisplayKeyBase
             ServiceLocator.GetService<TelemetryTemplateService>(),
             ServiceLocator.GetService<UecSessionTracker>(), includeDialFontSamples: true);
 
-    private static string RenderPanel(string text, int width, string? textColor, string backgroundColor, float fontSize)
+    private static string RenderPanel(
+        string text, int width, string? textColor, string backgroundColor, float fontSize,
+        bool addLeftEdgeSeparator = false, bool addRightEdgeSeparator = false)
     {
         using Bitmap bitmap = TelemetryKeyRenderer.RenderTextPanel(
-            text, width, TouchPanelHeight, textColor, backgroundColor, fontSize);
+            text, width, TouchPanelHeight, textColor, backgroundColor, fontSize,
+            addLeftEdgeSeparator, addRightEdgeSeparator);
         return Tools.ImageToBase64(bitmap, true);
     }
 
